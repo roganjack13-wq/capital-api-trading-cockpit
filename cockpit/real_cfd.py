@@ -24,7 +24,36 @@ from core import (BARS, CFD_CMD, CFD_LOGIN, CFG, HERE, LOCK, MAG7, SHUTDOWN, STA
 log = logging.getLogger("cfd")
 CFD_DIR = HERE / "cfd"
 SERVICE = "cfte_cfd"
-NY = ZoneInfo("America/New_York")
+class _USEastern(dt.tzinfo):
+    """沒有 tzdata 時的美東時間（夏令：3 月第 2 個週日 02:00 ～ 11 月第 1 個週日 02:00）。"""
+    @staticmethod
+    def _sun(y: int, m: int, n: int) -> dt.datetime:
+        d = dt.datetime(y, m, 1)
+        d += dt.timedelta(days=(6 - d.weekday()) % 7 + 7 * (n - 1))
+        return d.replace(hour=2)
+
+    def dst(self, d):
+        if d is None:
+            return dt.timedelta(0)
+        n = d.replace(tzinfo=None)
+        return dt.timedelta(hours=1) if self._sun(n.year, 3, 2) <= n < self._sun(n.year, 11, 1) else dt.timedelta(0)
+
+    def utcoffset(self, d):
+        return dt.timedelta(hours=-5) + self.dst(d)
+
+    def tzname(self, d):
+        return "EDT" if self.dst(d) else "EST"
+
+    def fromutc(self, d):
+        std = d.replace(tzinfo=None) - dt.timedelta(hours=5)          # 先換成美東標準時間
+        on = self._sun(std.year, 3, 2) <= std < self._sun(std.year, 11, 1) - dt.timedelta(hours=1)
+        return (std + dt.timedelta(hours=1 if on else 0)).replace(tzinfo=self)
+
+
+try:
+    NY = ZoneInfo("America/New_York")
+except Exception:   # noqa: BLE001  Windows 沒裝 tzdata 套件時
+    NY = _USEastern()
 TPE = 8 * 3600
 BUSY_PORTS = (8770, 8771)          # cfd_desk、quote_server（同一個 CFD 帳號）
 MAG = {}                           # 代碼 → 七巨頭狀態

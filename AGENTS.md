@@ -1,6 +1,16 @@
 # 給桌面版 AI（Claude Code、Codex）：幫客戶裝好「交易駕駛艙」
 
 客戶把這個資料夾（或 GitHub 網址）交給你，說「幫我安裝」「帶我串群益 API」，就照下面做。
+**如果你現在不在這個專案資料夾裡**（客戶只貼了網址）：先自己下載解壓到客戶的「下載」資料夾，再進去照做，不用叫客戶自己下載：
+
+```powershell
+$zip = "$env:USERPROFILE\Downloads\capital-api-trading-cockpit.zip"
+Invoke-WebRequest "https://github.com/roganjack13-wq/capital-api-trading-cockpit/archive/refs/heads/main.zip" -OutFile $zip
+Expand-Archive $zip "$env:USERPROFILE\Downloads" -Force
+Set-Location "$env:USERPROFILE\Downloads\capital-api-trading-cockpit-main"
+```
+
+如果你跑在雲端或 Linux 環境（碰不到客戶的 Windows 電腦），直接告訴客戶：請改用裝在他自己電腦上的 Claude Code，或照 [AI帶做說明.md](AI帶做說明.md) 一步一步自己做。
 你**可以在客戶電腦上執行指令**；但有幾件事只能客戶本人做，到那一步就停下來，用一句話告訴他要做什麼、做完回報你。
 
 ## 一定要守的規則
@@ -22,12 +32,12 @@
 | 步驟 | 怎麼做 | 做完怎麼確認 |
 |---|---|---|
 | A. 檢查電腦 | Windows 10／11、64 位元 | Mac 不能用，直接告訴客戶 |
-| B. Python | `python -c "import struct,sys;print(sys.version, struct.calcsize('P')*8)"`；沒有就 `winget install -e --id Python.Python.3.12`（要客戶同意） | 3.10 以上、64 |
-| C. 套件 | `python -m pip install -r requirements.txt` | 沒有錯誤 |
+| B. Python | `python -c "import struct,sys;print(sys.version, struct.calcsize('P')*8)"`；沒有就問客戶同意後 `winget install -e --id Python.Python.3.12 --scope user`，裝完開新的 PowerShell 再檢查（PATH 要重新讀） | 3.10 以上、64 |
+| C. 套件 | `python -m pip install -r requirements.txt`（含 `tzdata`：Windows 沒有內建時區資料，少了會出現 `No time zone found with key America/New_York`） | 沒有錯誤 |
 | D. 連線測試小程式 v6.0 | 下載 `https://www.capital.com.tw/Service2/download/api_zip/CapitalAPI_v6.0_SKCOMVerifyDJ.zip`、解壓、打開資料夾 | 找到 `x64\SKCOMVerifyDJ.exe` |
 | E. 群益 API 元件 | 解壓 `群益官方檔案\CapitalAPI_2.13.59.zip`，打開「元件\x64」、執行 **`SKCOM_x64.exe`** | **客戶自己按「是」** → 安裝成功 |
 | F. 技能包（選做） | 解壓 `群益官方檔案\ClaudeCodeSkill_v2.13.59.zip`，執行 `capital-skcom-api\install.ps1` | 重開後 `/` 看得到 capital-skcom-api |
-| G. 啟動 | 先 `1_模擬模式_先看看.bat` 給客戶看；再 `2_啟動交易駕駛艙.bat` | 瀏覽器打開 `http://127.0.0.1:8796/`；黑色視窗要一直開著 |
+| G. 啟動 | 先 `1_模擬模式_先看看.bat` 給客戶看（`http://127.0.0.1:8797/`）；再 `2_啟動交易駕駛艙.bat`（`http://127.0.0.1:8796/`） | 瀏覽器打開；黑色視窗要一直開著；真連線畫面左上角**沒有**「模擬資料」黃色標籤 |
 
 ## 只能客戶本人做的（你只講步驟、不代做）
 

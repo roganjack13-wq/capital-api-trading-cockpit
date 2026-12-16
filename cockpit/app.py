@@ -1,7 +1,7 @@
 """app.py — 群益 API 看盤＋下單示範儀表板（星系小教室 2026-12-16）
 
     雙擊「啟動儀表板.bat」（真的連群益），或「啟動儀表板_模擬模式.bat」（不連群益，假資料，晚上也能示範）
-    python app.py [--demo] [--no-browser]       網頁 http://127.0.0.1:8796/
+    python app.py [--demo] [--no-browser]       網頁 http://127.0.0.1:8796/（模擬模式 8797）
 
 功能：群益證券期貨／美股 CFD 兩個登入頁（可記住帳密）、證券／期貨／海期／CFD 四個燈號、斷線自動重連、
      自選報價（股票、期貨近月或指定月份、海期、美股 CFD）、國際盤、七巨頭盤前／盤中、K 線回補、分時（開盤／均價／平盤）、
@@ -16,6 +16,7 @@ from __future__ import annotations
 import ctypes
 import datetime as dt
 import json
+import urllib.request
 import os
 import re
 import secrets
@@ -48,7 +49,9 @@ from core import (BARS, CFD_CMD, CFD_LOGIN, CFG, CMD, CODE_RX, DEMO, ID_RX, INDE
                   session_start, set_status, tw_ts)
 from urllib.parse import parse_qs, urlparse  # noqa: E402
 
-PORT = int(next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--port=")), os.environ.get("DASH_PORT", "8796")))
+# 模擬模式 8797、真連線 8796：兩個同時開也不會互相搶，也不會開到另一個的畫面
+PORT = int(next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--port=")),
+                os.environ.get("DASH_PORT", "8797" if DEMO else "8796")))
 TOKEN = secrets.token_urlsafe(18)
 FUT_ROOTS = [("TX", "台指期"), ("MTX", "小台指"), ("TMF", "微台指"), ("TE", "電子期"), ("TF", "金融期"),
              ("CDF", "台積電期"), ("QFF", "小型台積電期"), ("DHF", "鴻海期"), ("DVF", "聯發科期")]
@@ -458,6 +461,15 @@ class H(BaseHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+    # Windows 的 SO_REUSEADDR 會讓第二個程式「搶到」同一個埠（兩個都在聽，瀏覽器卻連到舊的）：
+    # 關掉它，改用獨占模式，埠被占用就一定會報錯。
+    allow_reuse_address = False
+
+    def server_bind(self):
+        import socket as _s
+        if hasattr(_s, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(_s.SOL_SOCKET, _s.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
 
 
 _CTRL = []
@@ -482,7 +494,17 @@ def main() -> int:
     try:
         srv = Server(("127.0.0.1", PORT), H)
     except OSError:
-        print("埠 %d 已經被占用：儀表板可能已經開著了，直接打開 http://127.0.0.1:%d/" % (PORT, PORT))
+        other = ""
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:%d/api/state?since=0" % PORT, timeout=3) as r:
+                other = "模擬" if json.loads(r.read().decode("utf-8")).get("mode") == "demo" else "真連線"
+        except Exception:   # noqa: BLE001
+            pass
+        if other and other != ("模擬" if DEMO else "真連線"):
+            print("埠 %d 被另一個「%s模式」的黑色視窗占用：請先關掉那個黑色視窗，再重新雙擊這個 bat。" % (PORT, other))
+            input("按 Enter 關閉…")
+            return 1
+        print("埠 %d 已經被占用：駕駛艙可能已經開著了，直接打開 http://127.0.0.1:%d/" % (PORT, PORT))
         if "--no-browser" not in sys.argv:
             webbrowser.open("http://127.0.0.1:%d/" % PORT)
         return 0

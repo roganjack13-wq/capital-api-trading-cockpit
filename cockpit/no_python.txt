@@ -1,0 +1,6 @@
+
+找不到可以用的 64 位元 Python。
+請到 https://www.python.org/downloads/windows/ 下載「Windows installer (64-bit)」，
+安裝第一個畫面一定要勾「Add python.exe to PATH」，裝好後再雙擊這個檔案一次。
+（有 Claude Code 的話，跟它說「幫我安裝」，它會幫你裝。）
+不會的話請你的群益營業員協助。
