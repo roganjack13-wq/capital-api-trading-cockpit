@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>群益 API 看盤儀表板</title>
+<link rel="stylesheet" href="/static/app.css">
+<script>window.TOKEN = "__TOKEN__";</script>
+</head>
+<body>
+
+<!-- 登入頁：群益證券期貨 -->
+<div id="login" class="login hidden">
+  <form id="loginForm" class="login-card" autocomplete="on">
+    <div class="login-logo">群益證券期貨</div>
+    <h1>API 看盤儀表板</h1>
+    <p class="muted" id="loginMode"></p>
+    <label>身分證字號<input id="uid" name="username" autocomplete="username" maxlength="10" spellcheck="false" required></label>
+    <label>密碼<input id="pwd" name="password" type="password" autocomplete="current-password" maxlength="64" required></label>
+    <label class="check"><input id="remember" type="checkbox" checked> 儲存帳密（存在這台電腦的 Windows 認證管理員）</label>
+    <button type="submit" id="loginBtn">登入</button>
+    <div id="loginErr" class="err"></div>
+    <p class="tiny muted">帳密只交給群益元件登入，不會寫進任何檔案，也不會傳到別的地方。</p>
+  </form>
+</div>
+
+<!-- 登入頁：群益美股 CFD -->
+<div id="cfdLogin" class="login hidden">
+  <form id="cfdForm" class="login-card" autocomplete="on">
+    <div class="login-logo blue">群益美股 CFD</div>
+    <h1>美股 CFD 登入</h1>
+    <p class="muted tiny">群益 TE API（跟證券期貨是兩套）。用來看七巨頭與美股報價，這裡不下 CFD 單。</p>
+    <label>身分證字號<input id="cfdUid" name="cfd-username" autocomplete="username" maxlength="10" spellcheck="false" required></label>
+    <label>密碼<input id="cfdPwd" name="cfd-password" type="password" autocomplete="current-password" maxlength="64" required></label>
+    <label class="check"><input id="cfdRemember" type="checkbox" checked> 儲存帳密（Windows 認證管理員）</label>
+    <button type="submit">登入美股 CFD</button>
+    <button type="button" id="cfdCancel" class="ghost">先不要</button>
+    <div id="cfdErr" class="err"></div>
+    <p class="tiny muted">同一個 CFD 帳號只能一條連線：請先關掉其他用同帳號的 CFD 程式。關儀表板前程式會自動登出。</p>
+  </form>
+</div>
+
+<!-- 大字通知 -->
+<div id="big" class="big hidden">
+  <div class="big-card">
+    <div class="big-label" id="bigLabel"></div>
+    <div class="big-title" id="bigTitle"></div>
+    <div class="big-detail" id="bigDetail"></div>
+    <div class="big-time" id="bigTime"></div>
+    <div class="big-btns"><button id="bigClose">知道了</button><button id="bigOrder" class="buy">下單進場</button></div>
+    <div class="tiny muted" id="bigOrderNote"></div>
+  </div>
+</div>
+
+<header class="top">
+  <div class="brand">群益 API 看盤儀表板 <span id="modeBadge" class="badge hidden">模擬資料</span></div>
+  <div class="lights">
+    <span class="light" id="L_stock"><i></i>證券</span>
+    <span class="light" id="L_fut"><i></i>期貨</span>
+    <span class="light" id="L_os"><i></i>海期</span>
+    <span class="light" id="L_cfd"><i></i>美股 CFD</span>
+  </div>
+  <div class="status" id="status"></div>
+  <div class="me">
+    <div class="seg" id="styleSeg" title="短打：分時、1 分 K、成交明細；長打：日 K、長天期均線">
+      <button data-style="short">短打</button><button data-style="long">長打</button>
+    </div>
+    <button id="cfdBtn" class="ghost">登入美股 CFD</button>
+    <button id="soundBtn" class="ghost" title="瀏覽器要按一下才准出聲">🔈 啟用聲音</button>
+    <button id="setBtn" class="ghost">⚙ 通知設定</button>
+    <span id="uidMask" class="muted"></span>
+    <button id="logoutBtn" class="ghost">登出</button>
+  </div>
+</header>
+
+<!-- 跑馬燈：目前商品的即時新聞＋相關新聞 -->
+<div class="ticker" id="ticker"><div class="ticker-in" id="tickerIn">新聞載入中…</div></div>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="main" class="on">看盤</button>
+  <button data-tab="intl">國際盤／七巨頭</button>
+  <button data-tab="alerts">條件通知</button>
+  <button data-tab="orders">下單紀錄</button>
+  <button data-tab="log">系統 LOG <span id="logBadge" class="dot hidden"></span></button>
+</nav>
+
+<!-- ===== 看盤 ===== -->
+<main class="tab grid3" id="tab-main">
+  <div class="col">
+    <section class="card watch">
+      <div class="card-h">
+        <h2>自選報價</h2>
+        <button id="addToggle" class="small">＋ 加商品</button>
+      </div>
+      <div id="addBox" class="addbox hidden">
+        <div class="seg" id="addKind">
+          <button data-k="stock" class="on">股票</button><button data-k="fut">期貨</button><button data-k="os">海期</button><button data-k="cfd">美股 CFD</button>
+        </div>
+        <div class="row" id="addStock"><input id="addCode" placeholder="股票代碼，如 2603" maxlength="8"><button id="addStockBtn" class="primary small">加入</button></div>
+        <div class="row hidden" id="addFut">
+          <select id="futRoot"></select><input id="futRootOther" placeholder="或自己打，如 QFF" maxlength="3" style="width:110px">
+          <select id="futMonth"></select><button id="addFutBtn" class="primary small">加入</button>
+        </div>
+        <div class="row hidden" id="addOs"><select id="osCode">
+          <option value="CME,NQ0000">小那斯達克 CME,NQ0000</option><option value="CME,ES0000">小 S&amp;P CME,ES0000</option>
+          <option value="CBOT,YM0000">小道瓊 CBOT,YM0000</option><option value="CME,RTY0000">小羅素 CME,RTY0000</option>
+          <option value="CME,MNQ0000">微那斯達克 CME,MNQ0000</option><option value="CME,MES0000">微 S&amp;P CME,MES0000</option>
+        </select><button id="addOsBtn" class="primary small">加入</button></div>
+        <div class="row hidden" id="addCfd"><input id="cfdCode" placeholder="美股代號，如 NVDA" maxlength="6"><button id="addCfdBtn" class="primary small">加入</button></div>
+        <p class="tiny muted" id="addHint">期貨「近月」代碼是 XX00，結算後自動換到下個月；指定月份是 XX＋兩位數月份（例：TX01）。</p>
+      </div>
+      <table class="tbl" id="watchTbl">
+        <thead><tr><th>代碼</th><th>名稱</th><th class="r">成交</th><th class="r">漲跌</th><th class="r">幅度</th><th class="r">量</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section class="card inv">
+      <div class="card-h">
+        <h2>庫存</h2>
+        <div class="seg" id="invSeg"><button data-k="stock" class="on">股票</button><button data-k="fut">期貨</button></div>
+        <button id="invRefresh" class="ghost small">重新查詢</button>
+      </div>
+      <div id="invBody"></div>
+      <p class="tiny muted" id="invMsg"></p>
+    </section>
+  </div>
+
+  <div class="col mid">
+    <section class="card chart">
+      <div class="card-h">
+        <h2 id="chartTitle">K 線</h2>
+        <div class="seg" id="viewSeg"><button data-v="intra">分時</button><button data-v="k" class="on">K 線</button></div>
+        <div class="seg" id="resSeg"><button data-res="1" class="on">1 分</button><button data-res="5">5 分</button><button data-res="D">日</button></div>
+        <span class="legend" id="legend"></span>
+      </div>
+      <div class="draw-bar" id="drawBar">
+        <button data-tool="alert" class="small" title="在圖上點一個價位，直接設到價／均線警示">🔔 設警示</button>
+        <button data-tool="hline" class="small" title="點一下畫水平線">— 水平線</button>
+        <button data-tool="trend" class="small" title="按兩下：起點、終點">／ 趨勢線</button>
+        <button data-tool="text" class="small" title="點一下輸入文字">T 文字</button>
+        <button data-act="undo" class="small ghost" title="刪掉最後一個繪圖">↶ 復原</button>
+        <button data-act="clear" class="small ghost danger">清除繪圖</button>
+        <span class="sep"></span>
+        <button data-act="marks" class="small" id="marksBtn" title="把成交／沖銷明細標在圖上">📍 進出場標記</button>
+        <button data-act="shot" class="small primary" title="把圖（含繪圖、標記）存成 PNG">📷 一鍵截圖</button>
+        <span class="muted tiny" id="drawHint"></span>
+      </div>
+      <div id="chartWrap"><div id="chartBox"></div><canvas id="drawCv"></canvas></div>
+      <div id="chartNote" class="tiny muted"></div>
+      <div id="thermo" class="thermo hidden">
+        <div class="thermo-h"><span id="thermoTitle"></span><span id="thermoRR" class="tag"></span></div>
+        <div class="thermo-bar"><div class="thermo-fill" id="thermoFill"></div><div class="thermo-mark" id="thermoMark"></div></div>
+        <div class="thermo-lb"><span id="thermoStop"></span><span id="thermoNow"></span><span id="thermoTarget"></span></div>
+      </div>
+    </section>
+    <section class="card idx">
+      <div class="idx-one"><div class="idx-h" id="idxH0">加權指數</div><div id="idxBox0" class="idxbox"></div></div>
+      <div class="idx-one"><div class="idx-h" id="idxH1">櫃買指數</div><div id="idxBox1" class="idxbox"></div></div>
+    </section>
+  </div>
+
+  <div class="col right">
+    <section class="card order">
+      <div class="card-h"><h2>下單</h2><span id="roTag" class="tag"></span></div>
+      <div class="ord-code"><b id="ordCode">—</b> <span id="ordName" class="muted"></span></div>
+      <div class="ord-ba">
+        <div><span class="muted tiny">買進價</span><b id="ordBid">—</b></div>
+        <div><span class="muted tiny">賣出價</span><b id="ordAsk">—</b></div>
+      </div>
+      <label>價格
+        <select id="ordPtype"><option value="BAND">帶價（買用賣出價、賣用買進價）</option><option value="MKT">市價</option><option value="LMT">限價（自己打）</option></select>
+      </label>
+      <input id="ordPrice" class="hidden" placeholder="限價" inputmode="decimal">
+      <label>數量 <span class="muted tiny" id="ordUnit"></span><input id="ordQty" type="number" min="1" value="1"></label>
+      <label>帳號<select id="ordAcc"></select></label>
+      <div class="ord-btns"><button id="buyBtn" class="buy">買進</button><button id="sellBtn" class="sell">賣出</button></div>
+      <p class="tiny muted">每筆都會先跳確認視窗，你按「確認送出」才會送到群益。停損停利只提醒、不會自動下單。</p>
+    </section>
+    <section class="card ticks" id="ticksCard">
+      <div class="card-h"><h2>成交明細</h2><span class="muted tiny" id="ticksCode"></span></div>
+      <table class="tbl" id="tickTbl"><thead><tr><th>時間</th><th class="r">價格</th><th class="r">單量</th></tr></thead><tbody></tbody></table>
+      <p class="tiny muted" id="ticksNote"></p>
+    </section>
+  </div>
+</main>
+
+<!-- ===== 國際盤 ===== -->
+<main class="tab hidden" id="tab-intl">
+  <section class="card">
+    <div class="card-h"><h2>國際盤（群益海期報價）</h2><span class="muted tiny">點一張卡看線圖</span></div>
+    <div class="intl" id="intlBox"></div>
+  </section>
+  <section class="card">
+    <div class="card-h"><h2>七巨頭（群益美股 CFD）</h2><span class="tag" id="usPhase"></span>
+      <span class="muted tiny">盤前 = 美東 04:00–09:30、盤中 = 09:30–16:00；漲跌都跟昨天收盤比。點一列看線圖。</span></div>
+    <table class="tbl" id="magTbl">
+      <thead><tr><th>股票</th><th class="r">股價</th><th class="r">盤前漲跌</th><th class="r">盤中漲跌</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="tiny muted" id="magNote"></p>
+  </section>
+</main>
+
+<!-- ===== 條件通知 ===== -->
+<main class="tab hidden" id="tab-alerts">
+  <section class="card">
+    <div class="card-h">
+      <h2>條件通知</h2>
+      <button id="addRule" class="small">＋ 新增條件</button>
+      <button id="saveRules" class="small primary">儲存</button>
+      <span id="demoTools" class="hidden">
+        <span class="muted tiny">示範觸發：</span>
+        <button class="small ghost" data-push="2330:volume">2330 爆量</button>
+        <button class="small ghost" data-push="2454:up">2454 大漲</button>
+        <button class="small ghost" data-push="2317:high">2317 創新高</button>
+        <button class="small ghost" data-push="2382:down">2382 大跌（碰停損）</button>
+      </span>
+    </div>
+    <table class="tbl rules" id="ruleTbl">
+      <thead><tr><th>啟用</th><th>代碼</th><th>條件</th><th>數值</th><th>觸發</th><th>聲音</th><th>大字</th><th>TG</th><th>DC</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="tiny muted">「只觸發一次」叫過就自動關掉；「不限次」價格離開再回來會再叫。庫存的停損停利在「庫存」按「停損停利」設定。</p>
+  </section>
+  <section class="card">
+    <div class="card-h"><h2>通知紀錄</h2></div>
+    <ul id="alertLog" class="log"></ul>
+  </section>
+</main>
+
+<!-- ===== 下單紀錄 ===== -->
+<main class="tab hidden" id="tab-orders">
+  <section class="card">
+    <div class="card-h"><h2>下單設定</h2></div>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="cfgRO"> 唯讀模式（勾著就不能送單）</label>
+      <label>股票單筆上限（張）<input type="number" id="cfgMaxS" min="1" max="20" style="width:70px"></label>
+      <label>期貨單筆上限（口）<input type="number" id="cfgMaxF" min="1" max="20" style="width:70px"></label>
+      <button id="cfgSave" class="primary small">儲存</button><span id="cfgMsg" class="muted tiny"></span>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-h"><h2>這次開程式後的委託</h2><span class="muted tiny">完整紀錄在 data\orders.log（帳號已遮）</span></div>
+    <table class="tbl" id="ordTbl"><thead><tr><th>時間</th><th>模式</th><th>內容</th><th>帳號</th><th>結果</th></tr></thead><tbody></tbody></table>
+  </section>
+</main>
+
+<!-- ===== 系統 LOG ===== -->
+<main class="tab hidden" id="tab-log">
+  <section class="card">
+    <div class="card-h">
+      <h2>系統 LOG</h2>
+      <input id="logQ" placeholder="搜尋，例如 斷線、CFD、1019" style="width:220px">
+      <select id="logLv"><option value="">全部</option><option value="WARNING">警告以上</option><option value="ERROR">只看錯誤</option></select>
+      <label class="check tiny"><input type="checkbox" id="logAuto" checked> 自動更新</label>
+      <span class="muted tiny" id="logInfo"></span>
+    </div>
+    <div class="reconn" id="reconn"></div>
+    <div class="logbox"><table class="tbl" id="logTbl"><thead><tr><th>時間</th><th>等級</th><th>來源</th><th>內容</th></tr></thead><tbody></tbody></table></div>
+    <p class="tiny muted">身分證字號會自動遮掉；帳密、Token 不會出現在這裡。截圖給別人看之前還是先看一下。</p>
+  </section>
+</main>
+
+<footer class="foot">資料來源：群益期貨 API（群益證券期貨帳號、群益美股 CFD TE API）、新聞來源：Yahoo 奇摩股市 RSS。本畫面為教學示範，內容不構成任何投資建議；條件通知、停損停利僅為資訊提醒，不會自動下單。</footer>
+
+<!-- 下單確認 -->
+<div id="ordDlg" class="modal hidden">
+  <div class="modal-card narrow">
+    <h2 id="ordDlgTitle">確認下單</h2>
+    <table class="kv" id="ordDlgBody"></table>
+    <p class="err" id="ordDlgErr"></p>
+    <div class="row end"><button id="ordCancel" class="ghost">取消</button><button id="ordGo" class="primary">確認送出</button></div>
+  </div>
+</div>
+
+<!-- 停損停利 -->
+<div id="stopDlg" class="modal hidden">
+  <div class="modal-card narrow">
+    <h2>停損停利 <span id="stopCode" class="muted"></span></h2>
+    <p class="tiny muted">設好之後：圖上畫線、下面出現溫度計，價格碰到就跳大字＋聲音＋TG／DC。<b>不會自動下單</b>，要不要出場你自己決定。</p>
+    <div class="row"><label>方向<select id="stopSide"><option>多</option><option>空</option></select></label>
+      <label>成本<input id="stopCost" inputmode="decimal" style="width:110px"></label></div>
+    <div class="row"><label>停損價<input id="stopStop" inputmode="decimal" style="width:110px"></label>
+      <label>停利價<input id="stopTarget" inputmode="decimal" style="width:110px"></label></div>
+    <div class="rr" id="stopRR">賺賠比：—</div>
+    <p class="err" id="stopErr"></p>
+    <div class="row end"><button id="stopClear" class="ghost danger">清除</button><button id="stopCancel" class="ghost">取消</button><button id="stopSave" class="primary">儲存</button></div>
+  </div>
+</div>
+
+<!-- 通知設定 -->
+<div id="setDlg" class="modal hidden">
+  <div class="modal-card">
+    <h2>通知設定</h2>
+    <p class="tiny muted">Token、Webhook 只存在這台電腦的 Windows 認證管理員，網頁看不到內容，只顯示「已設定」。</p>
+    <h3>Telegram <span id="tgState" class="tag"></span></h3>
+    <label>Bot Token（找 @BotFather 建機器人拿到）<input id="tgToken" type="password" placeholder="123456789:ABC…" autocomplete="off"></label>
+    <label>Chat ID<input id="tgChat" placeholder="先對機器人說一句話，再按「自動找 Chat ID」" autocomplete="off"></label>
+    <div class="row"><button id="tgFind" class="ghost small">自動找 Chat ID</button><button id="tgTest" class="ghost small">傳測試訊息</button><button id="tgClear" class="small danger-solid">⛔ 斷開 Telegram</button></div>
+    <h3>Discord <span id="dcState" class="tag"></span></h3>
+    <label>Webhook 網址（頻道設定 → 整合 → Webhook → 複製網址）<input id="dcHook" type="password" placeholder="https://discord.com/api/webhooks/…" autocomplete="off"></label>
+    <div class="row"><button id="dcTest" class="ghost small">傳測試訊息</button><button id="dcClear" class="small danger-solid">⛔ 斷開 Discord</button></div>
+    <p class="tiny muted">「斷開」會把這台電腦存的 Token／Webhook 刪掉，之後就不會再傳；要再用重新貼上即可。</p>
+    <h3>大字通知卡</h3>
+    <div class="row">
+      <label class="inl">大小<select id="bigSize"><option value="0.8">小</option><option value="1">標準</option><option value="1.3">大</option><option value="1.6">特大</option><option value="2">超大（投影用）</option></select></label>
+      <label class="inl">自動關閉<select id="bigSec"><option value="8">8 秒</option><option value="12">12 秒</option><option value="30">30 秒</option><option value="0">不自動關（按了才關）</option></select></label>
+      <button id="bigPreview" class="small ghost">預覽</button>
+    </div>
+    <h3>提示音</h3>
+    <div class="row">
+      <label class="inl">音量 <b id="volTxt">100%</b><input id="vol" type="range" min="0" max="400" step="10" value="100" style="width:200px"></label>
+      <label class="inl">響幾次<select id="volRep"><option>1</option><option>2</option><option>3</option><option>5</option></select></label>
+    </div>
+    <p class="tiny muted">超過 100% 是程式再放大（最多 4 倍），喇叭小的筆電也聽得到；電腦本身音量也要開。設定存在這台電腦的瀏覽器。</p>
+    <div class="row sounds" id="soundTry"></div>
+    <p class="tiny muted">想用自己的音效：把 mp3／wav 放進「sounds」資料夾，重新整理網頁就能在聲音欄選。</p>
+    <div class="row end"><span id="setMsg" class="muted"></span><button id="setSave" class="primary">儲存</button><button id="setClose" class="ghost">關閉</button></div>
+  </div>
+</div>
+
+<!-- 圖上設警示 -->
+<div id="qaDlg" class="modal hidden">
+  <div class="modal-card narrow">
+    <h2>設警示 <span id="qaCode" class="muted"></span></h2>
+    <p class="tiny muted" id="qaNow"></p>
+    <label>條件<select id="qaType">
+      <option value="price_up">到價（漲到）</option><option value="price_down">到價（跌到）</option>
+      <option value="ma_up">站上 N 日均線</option><option value="ma_down">跌破 N 日均線</option>
+      <option value="new_high">創 N 日新高</option><option value="volume">爆量（5 日均量幾倍）</option>
+      <option value="pct_up">漲幅 % 超過</option><option value="pct_down">跌幅 % 超過</option>
+    </select></label>
+    <label id="qaValL">價格<input id="qaVal" inputmode="decimal"></label>
+    <label id="qaNL" class="hidden">N 日<select id="qaN"><option>5</option><option>10</option><option selected>20</option><option>60</option></select></label>
+    <div class="row">
+      <label class="inl">聲音<select id="qaSound"></select></label>
+      <label class="inl">觸發<select id="qaRep"><option value="0">只觸發一次</option><option value="1">不限次</option></select></label>
+    </div>
+    <div class="row"><label class="check"><input type="checkbox" id="qaBig" checked> 大字</label>
+      <label class="check"><input type="checkbox" id="qaTg"> Telegram</label><label class="check"><input type="checkbox" id="qaDc"> Discord</label></div>
+    <p class="err" id="qaErr"></p>
+    <div class="row end"><button id="qaCancel" class="ghost">取消</button><button id="qaSave" class="primary">設定警示</button></div>
+  </div>
+</div>
+
+<!-- 進出場標記 -->
+<div id="mkDlg" class="modal hidden">
+  <div class="modal-card">
+    <h2>進出場標記</h2>
+    <p class="tiny muted">把你的成交標在 K 線上：紅色 ▲ 買、綠色 ▼ 賣，旁邊寫新倉／平倉、價格、口數。可切 1 分／5 分／日 K。</p>
+    <h3>① 直接從群益 API 抓</h3>
+    <div class="row"><button id="mkFetch" class="primary small">從群益抓成交回報（今天＋T+1 盤）</button></div>
+    <p class="tiny muted">證券、期貨、海期帳號都會查（GetFulfillReport）。群益 API 只給當天與 T+1 盤的成交；更早的請用 ② 上傳。</p>
+    <h3>② 上傳沖銷明細／成交明細</h3>
+    <div class="row"><input type="file" id="mkFile" accept=".xlsx,.csv,.xlsm" multiple></div>
+    <p class="tiny muted">群益網站或策略王匯出的「期貨沖銷明細」「海外期貨沖銷明細」「海外期貨歷史成交」「證券成交明細」（xlsx／csv）。只讀商品、時間、價格、口數，不存帳號。</p>
+    <h3>③ 標在哪個商品</h3>
+    <div class="row"><select id="mkProd"></select><label class="check"><input type="checkbox" id="mkShow" checked> 顯示標記</label>
+      <label class="check"><input type="checkbox" id="mkText" checked> 顯示文字</label></div>
+    <p class="tiny muted">「自動」= 跟目前圖表同一個商品。也可以指定別的，例如把 XSP 的成交標在 S&amp;P 500 上。</p>
+    <div id="mkInfo" class="tiny"></div>
+    <p class="err" id="mkMsg"></p>
+    <div class="row end"><button id="mkClear" class="ghost danger small">清除全部標記資料</button><button id="mkClose" class="primary">完成</button></div>
+  </div>
+</div>
+
+<script src="/vendor/lightweight-charts.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

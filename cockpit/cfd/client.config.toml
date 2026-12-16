@@ -1,0 +1,29 @@
+# 群益 TE API 設定檔 — 正式環境（SDK 1.0.1）（真錢！複製成 client.config.toml 放到你的工作目錄）
+# 正式環境差異：OTP 是真的簡訊 / Email；憑證要向群益申請並啟用；一個帳號只能一條連線，
+# 跑這裡的腳本前要先把其他用同帳號登入的程式（例如 CFD 終端）登出。
+[Client]
+sync_send_timeout_ms = 8000
+
+[Client.Connection]
+host = "api1-prod.capitalfutures.com.tw"
+port = 19080
+protocol = "wss"                   # 1.0.1 改用加密連線（ws 時歷史 K 線約 9MB 以上回 system error）
+target = "/"
+
+[Client.Connection.WebSocket]
+connect_timeout_s = 10
+ping_interval_s = 5
+pong_timeout_s = 15
+max_message_bytes = 134217728      # SDK 1.0.1 新增：單則訊息上限 128MB（歷史 K 線單次最多 40 萬根約 30MB）
+
+[Client.WebCA]
+dll_path = "./SKWebCALib.dll"
+ca_env_choice = 1                  # 1 = production
+
+[Client.Log]
+level = "info"                     # ⛔ 正式環境不要用 debug：會把登入密碼明文寫進 log
+dir = "./logs"
+name = "clientApi_prod"
+number = 10
+per_file_size_mb = 256
+flush_on = "info"

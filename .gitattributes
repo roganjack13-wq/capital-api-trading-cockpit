@@ -1,0 +1,4 @@
+# bat must keep CRLF line endings (LF-only bat breaks cmd)
+*.bat -text
+*.zip binary
+*.png binary

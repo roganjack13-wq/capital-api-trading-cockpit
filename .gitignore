@@ -1,0 +1,11 @@
+# 執行時產生的資料（設定、紀錄檔、K 線快取、成交資料）不上傳
+cockpit/data/
+CapitalLog/
+cockpit/CapitalLog/
+cockpit/cfd/logs/
+cockpit/cfd/*.dll
+__pycache__/
+*.pyc
+*.log
+*.tmp
+~$*
