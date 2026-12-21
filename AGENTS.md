@@ -13,6 +13,12 @@ Set-Location "$env:USERPROFILE\Downloads\capital-api-trading-cockpit-main"
 如果你跑在雲端或 Linux 環境（碰不到客戶的 Windows 電腦），直接告訴客戶：請改用裝在他自己電腦上的 Claude Code，或照 [AI帶做說明.md](AI帶做說明.md) 一步一步自己做。
 你**可以在客戶電腦上執行指令**；但有幾件事只能客戶本人做，到那一步就停下來，用一句話告訴他要做什麼、做完回報你。
 
+## 先跟客戶說清楚（第一次用 Claude Code 的人會卡在這）
+
+- 你每次要執行指令，畫面會跳出「允許／拒絕」的確認，請他看一下內容再按允許（嫌麻煩可以選「這次對話都允許」）。
+- 安裝群益元件時 Windows 會跳出「使用者帳戶控制」，要他本人按「是」。
+- 憑證、測試小程式、同意書、輸入密碼、簡訊驗證碼都要他本人做，你只負責說下一步。
+
 ## 一定要守的規則
 
 - 身分證字號、密碼、憑證密碼、手機驗證碼、Telegram Token、Discord Webhook：**不問、不讀、不印、不寫進任何檔案或環境變數**。帳密只能由客戶自己在網頁上輸入。
@@ -35,9 +41,9 @@ Set-Location "$env:USERPROFILE\Downloads\capital-api-trading-cockpit-main"
 | B. Python | `python -c "import struct,sys;print(sys.version, struct.calcsize('P')*8)"`；沒有就問客戶同意後 `winget install -e --id Python.Python.3.12 --scope user`，裝完開新的 PowerShell 再檢查（PATH 要重新讀） | 3.10 以上、64 |
 | C. 套件 | `python -m pip install -r requirements.txt`（含 `tzdata`：Windows 沒有內建時區資料，少了會出現 `No time zone found with key America/New_York`） | 沒有錯誤 |
 | D. 連線測試小程式 v6.0 | 下載 `https://www.capital.com.tw/Service2/download/api_zip/CapitalAPI_v6.0_SKCOMVerifyDJ.zip`、解壓、打開資料夾 | 找到 `x64\SKCOMVerifyDJ.exe` |
-| E. 群益 API 元件 | 解壓 `群益官方檔案\CapitalAPI_2.13.59.zip`，打開「元件\x64」、執行 **`SKCOM_x64.exe`** | **客戶自己按「是」** → 安裝成功 |
+| E. 群益 API 元件 | 解壓 `群益官方檔案\CapitalAPI_2.13.59.zip`，用 `Start-Process` 執行「元件\x64\**SKCOM_x64.exe**」（要系統管理員權限、沒有數位簽章） | 先跟客戶說：等一下會跳「使用者帳戶控制（發行者不明）」→ **客戶自己按「是」**，再按「是否要安裝元件」的「是」→ 安裝成功 |
 | F. 技能包（選做） | 解壓 `群益官方檔案\ClaudeCodeSkill_v2.13.59.zip`，執行 `capital-skcom-api\install.ps1` | 重開後 `/` 看得到 capital-skcom-api |
-| H. 美股 CFD 套件（選做） | 解壓 `群益官方檔案\CFAPI_1.0.1.zip`，依 Python 版本 `python -m pip install "…\API installer\capitalfutures_te_api-1.0.1-cp3XX-cp3XX-win_amd64.whl"` | `python -c "import capitalfutures_te_api"` 沒錯誤 |
+| H. 美股 CFD 套件（選做） | 解壓 `群益官方檔案\CFAPI_1.0.1.zip`，在 `API installer` 資料夾執行 `python -m pip install --no-index --find-links . capitalfutures_te_api`（pip 會自己挑對應版本） | `python -c "import capitalfutures_te_api"` 沒錯誤 |
 | G. 啟動 | 先 `1_模擬模式_先看看.bat` 給客戶看（`http://127.0.0.1:8797/`）；再 `2_啟動交易駕駛艙.bat`（`http://127.0.0.1:8796/`） | 瀏覽器打開；黑色視窗要一直開著；真連線畫面左上角**沒有**「模擬資料」黃色標籤 |
 
 ## 只能客戶本人做的（你只講步驟、不代做）

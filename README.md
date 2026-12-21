@@ -46,7 +46,7 @@ https://www.capital.com.tw/apiforum/docs/preparations/
 4. 安裝群益 API 元件（官方流程：https://www.capital.com.tw/apiforum/docs/envSettings/registerSKCOM/process/ ）
    1. 這個專案的 [`群益官方檔案/CapitalAPI_2.13.59.zip`](群益官方檔案/) 就是群益下載專區的 API 元件壓縮檔（也可以到群益「下載專區」下載最新版：https://www.capital.com.tw/apiforum/downloads ），解壓縮
    2. 進「元件」資料夾 → **x64**
-   3. 執行 **`SKCOM_x64.exe`**，跳出「是否要安裝元件」按「**是**」，出現安裝成功就好
+   3. 執行 **`SKCOM_x64.exe`**：Windows 可能先跳「Windows 已保護您的電腦」（按「其他資訊」→「仍要執行」）和「使用者帳戶控制」（按「是」）；再跳出「是否要安裝元件」按「**是**」，出現安裝成功就好
 
    駕駛艙會自動從 Windows 找到裝好的元件；找不到時畫面會提醒（也可以用環境變數 `SKCOM_DLL` 指定 SKCOM.dll 的位置）。
 
@@ -66,8 +66,8 @@ https://www.capital.com.tw/apiforum/docs/preparations/
 **美股 CFD（七巨頭、美股報價）是選配**，跟證券期貨是**另一套 API（群益 TE API）**：
 
 1. 要有群益期貨的美股 CFD 帳戶，並**請你的群益營業員幫你開通美股 CFD API**（沒開通登不進去）
-2. 安裝套件：解壓 [`群益官方檔案/CFAPI_1.0.1.zip`](群益官方檔案/)，在「API installer」資料夾挑跟你 Python 版本一樣的檔案安裝，例如 Python 3.12：
-   `python -m pip install "capitalfutures_te_api-1.0.1-cp312-cp312-win_amd64.whl"`
+2. 安裝套件：解壓 [`群益官方檔案/CFAPI_1.0.1.zip`](群益官方檔案/)，在「API installer」資料夾開 cmd（網址列輸入 `cmd` 按 Enter），執行：
+   `python -m pip install --no-index --find-links . capitalfutures_te_api`（會自動挑跟你 Python 版本一樣的檔案）
 3. 第一次用要申請 **CFD 憑證**（會收簡訊驗證碼）：在「API sample」資料夾執行 `python n02_client_cert_manage_example_new.py`，照畫面自己輸入身分證、密碼、驗證碼（**本人操作**）
 
 沒裝也能用，「美股 CFD」那顆燈會是灰的。CFD 同一個帳號只能一條連線，關掉駕駛艙時會自動登出。CFD 在獨立的子程式連線（跟證券期貨放同一個程式會出現 1013 錯誤）。

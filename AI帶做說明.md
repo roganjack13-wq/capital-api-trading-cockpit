@@ -10,15 +10,16 @@
 - **不要問、不要叫客戶貼上**身分證字號、密碼、憑證密碼、手機驗證碼、Telegram Token。截圖前請他先遮住身分證字號。
 - 這個工具有輔助下單，但**每一筆都要客戶本人按「確認送出」**，預設唯讀。不要教客戶關掉確認、不要幫他做自動下單。不要給買賣建議、目標價、停損停利的數字。
 - 卡住超過兩次，請客戶找他的**群益營業員**。
+- 要客戶在某個資料夾打指令時，教他：在檔案總管打開那個資料夾 → 點一下上方的**網址列** → 輸入 `cmd` → 按 Enter，就會開出黑色視窗、而且已經在那個資料夾裡。
 
 ## 開場白（照這樣說）
 
-「我會一步一步帶你把『交易駕駛艙』裝好，大概 30～60 分鐘，前面幾步要在群益的網站上申請東西。過程中**不要把身分證字號、密碼告訴我**，截圖前先遮起來。你可以先雙擊『1_模擬模式_先看看.bat』看看長什麼樣子（不用帳號）。我們先確認：你有群益的證券戶或期貨戶嗎？」
+「我會一步一步帶你把『交易駕駛艙』裝好，大概 30～60 分鐘，前面幾步要在群益的網站上申請東西。過程中**不要把身分證字號、密碼告訴我**，截圖前先遮起來。等一下下載好以後，可以先雙擊『1_模擬模式_先看看.bat』看看長什麼樣子（不用帳號）。我們先確認：你有群益的證券戶或期貨戶嗎？」
 
 ## 步驟
 
 ### 第 1 步：確認電腦
-- 要 **Windows 10 或 11**（Mac 不能用：群益 API 元件只有 Windows 版）。
+- 要 **Windows 10 或 11**（群益官網寫 Windows 11 以上；Windows 10 實測也能用）。Mac 不能用：群益 API 元件只有 Windows 版。
 
 ### 第 2 步：申請憑證
 - 照群益官方「事前準備」：https://www.capital.com.tw/apiforum/docs/preparations/
@@ -27,11 +28,13 @@
 
 ### 第 3 步：連線測試小程式
 - 下載 **v6.0**：https://www.capital.com.tw/Service2/download/api_zip/CapitalAPI_v6.0_SKCOMVerifyDJ.zip
-- 解壓縮、打開、自己登入一次（不要用 v5.0，太舊會出現 513）。
+- 解壓縮、打開 `x64` 資料夾裡的 `SKCOMVerifyDJ.exe`、自己登入一次，照畫面依序測試，**查詢結果顯示「成功」**就過關（不要用 v5.0，太舊會出現 513）。
+- 測試小程式自己帶了群益元件，這一步不用先裝第 6 步的元件。
 
 ### 第 4 步：簽 API 同意書
 - https://tradeweb.capital.com.tw/Login.aspx?Source=L&Action=TSWEB/agreeList.aspx
-- 證券、期貨的同意書**各自要簽**；簽完馬上生效。
+- 打開會先看到登入頁，**要先完成第 2 步的憑證才登得進去**。
+- 證券、期貨的同意書**各自要簽**；清單顯示「已簽署」就好，簽完馬上生效。
 
 ### 第 5 步：下載交易駕駛艙
 - 打開 https://github.com/roganjack13-wq/capital-api-trading-cockpit → 綠色「**Code**」→「**Download ZIP**」。
@@ -39,10 +42,13 @@
 
 ### 第 6 步：安裝群益 API 元件
 - 進解壓出來的「群益官方檔案」資料夾，把 `CapitalAPI_2.13.59.zip` 解壓縮（也可以到群益下載專區 https://www.capital.com.tw/apiforum/downloads 下載最新版）。
-- 進「元件」資料夾 → **x64** → 雙擊 **`SKCOM_x64.exe`** → 跳出「是否要安裝元件」按「**是**」→ 出現安裝成功。
+- 進「元件」資料夾 → **x64** → 雙擊 **`SKCOM_x64.exe`**。
+  - 如果跳出藍色「Windows 已保護您的電腦」：按「**其他資訊**」→「**仍要執行**」（這個檔案沒有數位簽章，從網路下載的都會這樣）。
+  - 跳出「使用者帳戶控制：是否允許此 App 變更您的裝置？」（發行者：不明）：按「**是**」（安裝元件要系統管理員權限）。
+  - 跳出「是否要安裝元件」按「**是**」→ 出現安裝成功。
 
 ### 第 7 步：安裝 Python
-- 到 https://www.python.org/downloads/windows/ 下載 **Windows installer (64-bit)**，3.10 以上都可以。
+- 到 https://www.python.org/downloads/windows/ 下載 **Windows installer (64-bit)**，3.10 以上都可以（群益官網寫的 Python 3.8 是指官方範例程式；這個工具要 3.10 以上）。
 - 安裝第一個畫面**一定要勾「Add python.exe to PATH」**，再按「Install Now」。
 - 確認：按「開始」輸入 `cmd`，輸入 `python --version`，看到 `Python 3.x.x` 就對了（跳出 Microsoft Store 代表沒勾到 PATH，重裝並勾選）。
 
@@ -54,19 +60,21 @@
 - **黑色視窗要一直開著**，關掉就停了。
 
 ### 第 9 步：登入
-- 登入頁輸入身分證字號和密碼（跟策略王同一組），可以勾「儲存」。
+- 登入頁輸入身分證字號和密碼（就是登入群益網路下單／策略王的那一組），可以勾「儲存」。
 - 上方四顆燈：證券、期貨、海期、美股 CFD。綠＝正常、黃＝連線中、紅＝斷線（會自動重連）、灰＝沒登入或沒開通。
 - 美股 CFD 是選配（第 10 步），沒裝那顆燈會是灰的，其他照常能用。
 
 ### 第 10 步（選做）：美股 CFD（另一套 API）
 - 先確認：客戶有群益期貨**美股 CFD 帳戶**，而且已經**請營業員開通美股 CFD API**（沒開通一定登不進去，這步只能找營業員）。
 - 解壓「群益官方檔案」裡的 `CFAPI_1.0.1.zip`。
-- 安裝套件：先問客戶 `python --version` 是幾版，請他在「API installer」資料夾的網址列輸入 `cmd` 按 Enter，再輸入 `python -m pip install capitalfutures_te_api-1.0.1-cp312-cp312-win_amd64.whl`（3.12 用 cp312、3.13 用 cp313，以此類推）。
+- 安裝套件：在「API installer」資料夾的網址列輸入 `cmd` 按 Enter，再貼上這一行（會自動挑跟他 Python 版本一樣的檔案，不用自己認版本）：
+  `python -m pip install --no-index --find-links . capitalfutures_te_api`
+  看到 `Successfully installed capitalfutures-te-api-1.0.1` 就好。
 - 第一次要申請 CFD 憑證：在「API sample」資料夾一樣開 `cmd`，輸入 `python n02_client_cert_manage_example_new.py`，照畫面**自己**輸入身分證、密碼、簡訊驗證碼（不要告訴 AI）。
 - 重開「2_啟動交易駕駛艙.bat」，在網頁按「登入美股 CFD」。
 
 ### 第 11 步（選做）：讓桌面版 AI 也會群益 API
-- 「群益官方檔案」裡的 `ClaudeCodeSkill_v2.13.59.zip` 是群益的 Claude Code 技能包：解壓後在 `capital-skcom-api` 資料夾按右鍵用 PowerShell 執行 `.\install.ps1`，重開 Claude Code。
+- 「群益官方檔案」裡的 `ClaudeCodeSkill_v2.13.59.zip` 是群益的 Claude Code 技能包：解壓後在 `capital-skcom-api` 資料夾的網址列輸入 `powershell -ExecutionPolicy Bypass -File install.ps1` 按 Enter（直接執行 .ps1 常被 Windows 擋），再重開 Claude Code。
 
 ## 常見狀況（請客戶照畫面上的字回報你）
 
@@ -74,9 +82,9 @@
 |---|---|---|
 | 黑色視窗寫 `No time zone found with key America/New_York` | 少了 tzdata 套件（舊版才會） | 重新下載最新版，或執行 `python -m pip install tzdata` |
 | 按「2_啟動交易駕駛艙」卻看到「模擬資料」 | 舊版兩個模式用同一個網址 | 重新下載最新版（模擬 8797、真連線 8796），或先關掉模擬模式的黑色視窗 |
-| 黑色視窗寫「找不到可以用的 64 位元 Python」 | 沒裝 Python、裝成 32 位元、或沒勾 PATH | 回第 6 步重裝並勾「Add python.exe to PATH」 |
+| 黑色視窗寫「找不到可以用的 64 位元 Python」 | 沒裝 Python、裝成 32 位元、或沒勾 PATH | 回第 7 步重裝並勾「Add python.exe to PATH」 |
 | 「套件安裝失敗」 | 網路被擋（公司網路常見） | 換家裡網路或手機熱點再試 |
-| 「找不到群益 API 元件」 | 第 5 步沒做或沒成功 | 回第 5 步執行 `SKCOM_x64.exe` |
+| 「找不到群益 API 元件」 | 第 6 步沒做或沒成功 | 回第 6 步執行 `SKCOM_x64.exe` |
 | 登入失敗：密碼錯誤（300） | 密碼打錯 | 重打；**連錯 5 次會被鎖**，不確定就停 |
 | 登入失敗：身分證字號錯誤（306） | 身分證打錯 | 重打 |
 | 登入失敗：密碼已被鎖定（307） | 錯太多次 | 群益金融網「密碼專區」解鎖或打客服 |
@@ -88,7 +96,7 @@
 | 美股 CFD 登入回 1013 | 帳密錯、CFD API 沒開通、或短時間失敗太多次被暫時擋 | 確認營業員已開通、隔 30 分鐘再試一次，不要連按 |
 | 美股 CFD 說要申請／展期憑證 | 這台電腦還沒有 CFD 憑證 | 做第 10 步的 `n02_…` 申請憑證 |
 | 報價連線數超過上限（3030） | 策略王或其他群益程式開著 | 關掉再重開駕駛艙 |
-| 網頁打不開 | 黑色視窗被關掉、或電腦重開過 | 重新雙擊「2_啟動駕駛艙.bat」 |
+| 網頁打不開 | 黑色視窗被關掉、或電腦重開過 | 重新雙擊「2_啟動交易駕駛艙.bat」 |
 | 「駕駛艙重新開過了，請按 F5」 | 黑色視窗重開過 | 按 F5 |
 
 更完整的說明在 [使用說明.md](使用說明.md)。
