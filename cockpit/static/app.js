@@ -161,12 +161,21 @@
       .then(function () { setTimeout(poll, 1000); });
   }
 
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'demoNext') {
+      alert('下一步（連真的群益）：\n\n1. 關掉這個模擬模式的黑色視窗\n2. 雙擊專案資料夾裡的「0_測試群益報價.bat」\n3. 登入、看四檔報價有沒有在跳\n4. 通過後按測試頁上的「下一步：開啟交易駕駛艙」\n\n還沒裝群益 API 元件的話，先照 GitHub 的「AI帶做說明」第 6 步。');
+    }
+  });
+
   function render(st) {
     S.st = st;
     var demo = st.mode === 'demo';
     $('#modeBadge').classList.toggle('hidden', !demo);
     $('#demoTools').classList.toggle('hidden', !demo);
     $('#loginMode').textContent = demo ? '模擬模式：不會連群益，輸入任何字都能登入，帳密不會存。' : '用你的群益帳號登入（跟策略王同一組）。';
+    $('#loginGuide').textContent = demo
+      ? '看完模擬模式的下一步：關掉黑色視窗 → 雙擊「0_測試群益報價.bat」，用真帳號確認報價會跳。'
+      : '建議先用「0_測試群益報價.bat」確認報價會跳；在那裡勾過「儲存」，這裡會自動登入。';
     $('#remember').parentNode.classList.toggle('hidden', demo);
     $('#cfdRemember').parentNode.classList.toggle('hidden', demo);
     $('#login').classList.toggle('hidden', !st.need_login);

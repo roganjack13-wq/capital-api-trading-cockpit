@@ -21,6 +21,8 @@
     <button type="submit" id="loginBtn">登入</button>
     <div id="loginErr" class="err"></div>
     <p class="tiny muted">帳密只交給群益元件登入，不會寫進任何檔案，也不會傳到別的地方。</p>
+    <p class="tiny" id="loginGuide"></p>
+    <a class="tiny" href="https://github.com/roganjack13-wq/capital-api-trading-cockpit/blob/main/AI%E5%B8%B6%E5%81%9A%E8%AA%AA%E6%98%8E.md" target="_blank" rel="noopener">還沒裝好？看安裝步驟 →</a>
   </form>
 </div>
 
@@ -210,6 +212,7 @@
       <button id="addRule" class="small">＋ 新增條件</button>
       <button id="saveRules" class="small primary">儲存</button>
       <span id="demoTools" class="hidden">
+        <button class="small primary" id="demoNext">下一步：連真的群益 →</button>
         <span class="muted tiny">示範觸發：</span>
         <button class="small ghost" data-push="2330:volume">2330 爆量</button>
         <button class="small ghost" data-push="2454:up">2454 大漲</button>

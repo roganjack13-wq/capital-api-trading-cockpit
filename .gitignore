@@ -9,3 +9,4 @@ __pycache__/
 *.log
 *.tmp
 ~$*
+cockpit/quote_test/data/

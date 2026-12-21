@@ -190,3 +190,5 @@ body.long #ticksCard{display:none}
 .login-card button.ghost{background:transparent;border:1px solid var(--line);font-size:14px;padding:6px}
 label.check{flex-direction:row!important;align-items:center;gap:6px}
 #watchTbl td:nth-child(2){white-space:nowrap;max-width:6.5em;overflow:hidden;text-overflow:ellipsis}
+.login-card a{color:#60a5fa}
+#loginGuide{color:var(--tx,#e5e7eb);margin:0}

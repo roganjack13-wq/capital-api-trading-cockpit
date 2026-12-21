@@ -4,6 +4,8 @@
 
 用**你自己的群益 API 帳號**，在自己的電腦上看股票、期貨、海期、美股的看盤小工具：即時報價、即時通知、輔助下單、庫存控管。雙擊就能用，不需要 AI、不需要寫程式。
 
+> 📋 **照按鈕一步一步裝（約 15～20 分鐘）**：[從第 1 步開始 →](AI帶做說明.md#step1)　每一步都有下載／網頁按鈕和「✅ 做好了 → 下一步」。
+>
 > 🤖 **想讓 AI 帶你裝？** 把這個網址貼給 ChatGPT、Claude 或 Gemini，跟它說「請照 AI說明 一步一步帶我安裝」。（AI 助理請讀 [AI帶做說明.md](AI帶做說明.md)）
 >
 > 💻 **有 Claude Code（Claude 桌面版的「Code」分頁，或 Codex）？** 不用自己下載：在電腦上隨便開一個資料夾（例如「下載」），貼上這個網址並說「幫我安裝」。它會**自己下載這個專案、裝 Python（會先問你）、裝套件、解壓群益 API 元件**；申請憑證、簽同意書、輸入密碼、按「是」要你本人做（見 [AGENTS.md](AGENTS.md)）。
@@ -15,9 +17,13 @@
 
 ![完整儀表板（模擬資料）](docs/圖10_完整儀表板.png)
 
-## 先用模擬模式看看
+## 三個啟動檔
 
-不用帳號、不連群益：雙擊 **「1_模擬模式_先看看.bat」**，瀏覽器會打開 `http://127.0.0.1:8797/`，數字是假的（左上角有「模擬資料」），收盤後也會跳動，兩個登入頁輸入任何字都能進去。
+| 檔案 | 做什麼 | 網址 |
+|---|---|---|
+| **1_模擬模式_先看看.bat** | 示範頁面：不用帳號、不連群益，數字是假的（左上角有「模擬資料」），輸入任何字都能登入 | `127.0.0.1:8797` |
+| **0_測試群益報價.bat** | 測試報價頁面：用真帳號登入，看台股 2330、小型台積電期貨、NQ 期貨、輝達 CFD 有沒有在跳；上方有步驟引導，通過後按「下一步」自動開交易駕駛艙 | `127.0.0.1:8798` |
+| **2_啟動交易駕駛艙.bat** | 正式使用（測試頁勾過「儲存」會自動登入） | `127.0.0.1:8796` |
 
 ## 功能
 
@@ -40,13 +46,16 @@
 
 https://www.capital.com.tw/apiforum/docs/preparations/
 
+系統需求（群益官方）：作業系統 **Windows 11（含）以上繁體中文版**、**Python 3.8 以上**。
+
 1. 申請**憑證**：到群益憑證專區 https://www.capital.com.tw/web/#/certificate/ap 按「立即申請」，會下載憑證工具，打開後登入就可以申請憑證（登入群益 API 一定要有效憑證，只看盤也一樣）
-2. 用**連線測試小程式**登入測試（請用 v6.0：https://www.capital.com.tw/Service2/download/api_zip/CapitalAPI_v6.0_SKCOMVerifyDJ.zip ，v5.0 太舊會出現 513）
-3. 簽署 **API 同意書**（證券、期貨各自要簽）：https://tradeweb.capital.com.tw/Login.aspx?Source=L&Action=TSWEB/agreeList.aspx
+2. 用**連線測試小程式**登入測試（v6.0：https://www.capital.com.tw/Service2/download/api_zip/CapitalAPI_v6.0_SKCOMVerifyDJ.zip ），查詢結果顯示「成功」就好
+3. 簽署 **API 同意書**（證券、期貨各自要簽）：https://tradeweb.capital.com.tw/Login.aspx?Source=L&Action=TSWEB/agreeList.aspx （先到登入頁，登入完會進到同意書清單）
 4. 安裝群益 API 元件（官方流程：https://www.capital.com.tw/apiforum/docs/envSettings/registerSKCOM/process/ ）
-   1. 這個專案的 [`群益官方檔案/CapitalAPI_2.13.59.zip`](群益官方檔案/) 就是群益下載專區的 API 元件壓縮檔（也可以到群益「下載專區」下載最新版：https://www.capital.com.tw/apiforum/downloads ），解壓縮
+   1. 這個專案的 [`群益官方檔案/CapitalAPI_2.13.59.zip`](群益官方檔案/) 就是群益下載專區的 API 元件壓縮檔（也可以到群益「下載專區」下載最新版：https://www.capital.com.tw/apiforum/downloads ），解壓縮到 **`C:\CapitalAPI`**（裝好後這個資料夾不要搬、不要刪）
    2. 進「元件」資料夾 → **x64**
-   3. 執行 **`SKCOM_x64.exe`**：Windows 可能先跳「Windows 已保護您的電腦」（按「其他資訊」→「仍要執行」）和「使用者帳戶控制」（按「是」）；再跳出「是否要安裝元件」按「**是**」，出現安裝成功就好
+   3. 執行 **`SKCOM_x64.exe`**：Windows 可能先跳「Windows 已保護您的電腦」（按「其他資訊」→「仍要執行」）和「使用者帳戶控制」（按「是」）；再跳出「是否要安裝元件」按「**是**」，出現安裝成功
+   4. 對 **`install.bat`** 按右鍵 →「**以系統管理員身分執行**」→「使用者帳戶控制」按「是」→ 出現「DllRegisterServer 成功」按「確定」
 
    駕駛艙會自動從 Windows 找到裝好的元件；找不到時畫面會提醒（也可以用環境變數 `SKCOM_DLL` 指定 SKCOM.dll 的位置）。
 
@@ -56,14 +65,15 @@ https://www.capital.com.tw/apiforum/docs/preparations/
 
 > 有 Claude Code 的話，上面那句「幫我安裝」就會幫你做完下面 1～3 步（Python 會先問你同意）。以下是自己動手的做法：
 
-1. 安裝 **64 位元 Python 3.10 以上**：https://www.python.org/downloads/windows/ （安裝時勾選「Add python.exe to PATH」）
+1. 安裝 **64 位元 Python 3.8 以上**（直接裝官網最新版）：https://www.python.org/downloads/windows/ （安裝時勾選「Add python.exe to PATH」）
 2. 下載這個專案：右上角綠色「Code」→「Download ZIP」，解壓縮到任一資料夾（不要在 ZIP 裡直接執行）
-3. 雙擊 **「2_啟動交易駕駛艙.bat」**（第一次會自動安裝需要的套件：comtypes、keyring、pywin32、openpyxl、tzdata）
-4. 瀏覽器會打開 `http://127.0.0.1:8796/`，輸入身分證字號和密碼登入（跟策略王同一組）
+3. 先雙擊 **「1_模擬模式_先看看.bat」** 看示範頁面（第一次會自動安裝需要的套件：comtypes、keyring、pywin32、openpyxl、tzdata）
+4. 再雙擊 **「0_測試群益報價.bat」**，輸入身分證字號和群益網路下單密碼、勾「儲存」，看報價有沒有在跳
+5. 測試頁按「**下一步：開啟交易駕駛艙**」（之後每天雙擊 **「2_啟動交易駕駛艙.bat」**，`http://127.0.0.1:8796/`）
 
 模擬模式用 `8797`、真連線用 `8796`，兩個黑色視窗可以同時開，不會開錯畫面。
 
-**美股 CFD（七巨頭、美股報價）是選配**，跟證券期貨是**另一套 API（群益 TE API）**：
+**美股 CFD（七巨頭、美股報價）是選配，沒有美股 CFD 帳戶可以先略過**。它跟證券期貨是**另一套 API（群益 TE API）**：
 
 1. 要有群益期貨的美股 CFD 帳戶，並**請你的群益營業員幫你開通美股 CFD API**（沒開通登不進去）
 2. 安裝套件：解壓 [`群益官方檔案/CFAPI_1.0.1.zip`](群益官方檔案/)，在「API installer」資料夾開 cmd（網址列輸入 `cmd` 按 Enter），執行：

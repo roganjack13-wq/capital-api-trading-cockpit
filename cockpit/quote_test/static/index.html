@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>群益 API 測試儀表板</title>
+<style>
+  :root{
+    --bg:#0f1218; --panel:#171b23; --panel2:#1d222c; --line:#2a303c; --text:#e8eaef; --mute:#8b93a3;
+    --brand:#c8102e; --up:#ef4444; --down:#22c55e; --flat:#cbd5e1; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; --off:#4b5563;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;}
+  header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);background:#12161d}
+  .logo{width:34px;height:34px;border-radius:8px;background:var(--brand);display:grid;place-items:center;font-weight:800;font-size:18px}
+  h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.5px}
+  .sub{color:var(--mute);font-size:13px}
+  .lamps{margin-left:auto;display:flex;gap:18px;font-size:14px}
+  .lamp{display:flex;align-items:center;gap:7px;color:var(--mute)}
+  .dot{width:11px;height:11px;border-radius:50%;background:var(--off);box-shadow:0 0 0 3px rgba(255,255,255,.04)}
+  .dot.ok{background:var(--ok);box-shadow:0 0 10px var(--ok)} .dot.warn{background:var(--warn)} .dot.bad{background:var(--bad)}
+  main{max-width:1280px;margin:0 auto;padding:22px 24px 40px}
+  .logins{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+  .card h2{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:8px}
+  .card .tag{font-size:12px;color:var(--mute);font-weight:400}
+  .card .desc{color:var(--mute);font-size:13px;margin-bottom:14px}
+  label.f{display:block;font-size:13px;color:var(--mute);margin:10px 0 5px}
+  input[type=text],input[type=password]{width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:15px;letter-spacing:.5px}
+  input:focus{outline:2px solid #3b82f6;border-color:transparent}
+  .row{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .chk{display:flex;align-items:center;gap:7px;font-size:14px;cursor:pointer;user-select:none}
+  .chk input{width:17px;height:17px;accent-color:var(--brand)}
+  button{border:0;border-radius:9px;padding:10px 18px;font-size:15px;font-weight:600;cursor:pointer;background:var(--brand);color:#fff}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:500}
+  button.link{background:none;color:var(--mute);padding:4px 2px;font-size:13px;font-weight:400;text-decoration:underline}
+  button:disabled{opacity:.5;cursor:wait}
+  .msg{margin-top:12px;font-size:13.5px;min-height:20px;line-height:1.55}
+  .msg .err{color:#fca5a5}
+  .done{display:flex;align-items:center;gap:12px;padding:6px 0}
+  .done .who{font-size:15px}
+  .note{font-size:12.5px;color:var(--mute);margin-top:10px;line-height:1.6}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .q{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;position:relative;overflow:hidden;transition:border-color .3s}
+  .q.live{border-color:#14532d}
+  .q .lab{font-size:12px;color:var(--mute);display:flex;justify-content:space-between;align-items:center}
+  .q .nm{font-size:15.5px;font-weight:700;margin:6px 0 2px}
+  .q .code{font-size:12px;color:var(--mute)}
+  .q .px{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;margin:12px 0 2px;letter-spacing:.5px;border-radius:8px;padding:0 6px;margin-left:-6px;transition:background .6s}
+  .q .chg{font-size:15px;font-variant-numeric:tabular-nums;font-weight:600}
+  .up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--flat)}
+  .flashU{background:rgba(239,68,68,.28);transition:none} .flashD{background:rgba(34,197,94,.28);transition:none}
+  .q .ba{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:12px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+  .q .ba b{color:var(--text);font-weight:600}
+  .q .beat{margin-top:12px;padding-top:11px;border-top:1px dashed var(--line);font-size:13px;line-height:1.7}
+  .pill{font-size:11.5px;padding:2px 8px;border-radius:99px;background:#374151;color:#e5e7eb;white-space:nowrap}
+  .pill.ok{background:#14532d;color:#bbf7d0} .pill.warn{background:#713f12;color:#fde68a} .pill.off{background:#1f2937;color:#9ca3af}
+  .sum{margin:18px 0 0;padding:14px 18px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:14.5px}
+  .guide{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px;padding:14px 18px;border-radius:12px;background:#14202e;border:1px solid #1e3a5f}
+  .guide .st{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+  .guide .st b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#374151;color:#fff;font-size:12px}
+  .guide .st.on{color:var(--text)} .guide .st.on b{background:#3b82f6} .guide .st.ok b{background:var(--ok)}
+  .guide .arrow{color:#4b5563}
+  .guide .tip{flex-basis:100%;font-size:14px;line-height:1.6;margin-top:4px}
+  .guide .acts{flex-basis:100%;display:flex;gap:10px;flex-wrap:wrap}
+  button.next{background:#2563eb}
+  footer{max-width:1280px;margin:0 auto;padding:0 24px 30px;color:#6b7280;font-size:12px;line-height:1.7}
+  @media (max-width:1050px){.grid{grid-template-columns:1fr 1fr}.logins{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">群</div>
+  <div>
+    <h1>群益 API 測試儀表板</h1>
+    <div class="sub">登入 → 看四檔報價有沒有在跳（只看報價，不下單）</div>
+  </div>
+  <div class="lamps">
+    <span class="lamp"><span class="dot" id="l_quote"></span>國內報價</span>
+    <span class="lamp"><span class="dot" id="l_os"></span>海期報價</span>
+    <span class="lamp"><span class="dot" id="l_cfd"></span>美股 CFD</span>
+    <span class="lamp" id="clock" style="color:var(--text);font-variant-numeric:tabular-nums"></span>
+  </div>
+</header>
+
+<main>
+  <section class="guide" id="guide">
+    <span class="st" id="g1"><b>1</b>登入證券期貨</span><span class="arrow">→</span>
+    <span class="st" id="g2"><b>2</b>看三檔在跳</span><span class="arrow">→</span>
+    <span class="st" id="g3"><b>3</b>美股 CFD（沒開可略過）</span><span class="arrow">→</span>
+    <span class="st" id="g4"><b>4</b>開交易駕駛艙</span>
+    <div class="tip" id="gtip"></div>
+    <div class="acts" id="gacts"></div>
+  </section>
+  <section class="logins">
+    <!-- 群益證券期貨 -->
+    <div class="card" id="c_tw">
+      <h2>① 群益證券期貨 <span class="tag">SKCOM API｜台股、國內期貨、海外期貨</span></h2>
+      <div class="desc">用你在群益證券／期貨的身分證字號與網路下單密碼登入。</div>
+      <div class="form">
+        <label class="f">身分證字號</label>
+        <input type="text" id="tw_uid" maxlength="10" autocomplete="username" placeholder="例：A123456789">
+        <label class="f">密碼</label>
+        <input type="password" id="tw_pwd" autocomplete="current-password" placeholder="群益網路下單密碼">
+        <div class="row">
+          <label class="chk"><input type="checkbox" id="tw_save" checked>儲存帳密（下次不用再打）</label>
+          <span style="flex:1"></span>
+          <button id="tw_btn">登入</button>
+        </div>
+        <div class="row saved" id="tw_saved" hidden>
+          <span class="sub">已儲存：<b id="tw_saved_id"></b></span>
+          <button class="ghost" id="tw_use">用已儲存的帳密登入</button>
+          <button class="link" id="tw_forget">清除</button>
+        </div>
+      </div>
+      <div class="done" hidden>
+        <span class="dot ok"></span><span class="who">已登入 <b class="uid"></b></span>
+        <span style="flex:1"></span><button class="ghost" id="tw_out">登出</button>
+      </div>
+      <div class="msg" id="tw_msg"></div>
+    </div>
+
+    <!-- 群益美股 CFD -->
+    <div class="card" id="c_cfd">
+      <h2>② 群益美股 CFD <span class="tag">TE API｜美股差價合約</span></h2>
+      <div class="desc">用群益期貨美股 CFD 的身分證字號與密碼登入（同一個帳號只能一條連線）。</div>
+      <div class="form">
+        <label class="f">身分證字號</label>
+        <input type="text" id="cfd_uid" maxlength="10" autocomplete="off" placeholder="例：A123456789">
+        <label class="f">密碼</label>
+        <input type="password" id="cfd_pwd" autocomplete="off" placeholder="美股 CFD 密碼">
+        <div class="row">
+          <label class="chk"><input type="checkbox" id="cfd_save" checked>儲存帳密（下次不用再打）</label>
+          <span style="flex:1"></span>
+          <button id="cfd_btn">登入</button>
+        </div>
+        <div class="row saved" id="cfd_saved" hidden>
+          <span class="sub">已儲存：<b id="cfd_saved_id"></b></span>
+          <button class="ghost" id="cfd_use">用已儲存的帳密登入</button>
+          <button class="link" id="cfd_forget">清除</button>
+        </div>
+      </div>
+      <div class="done" hidden>
+        <span class="dot ok"></span><span class="who">已登入 <b class="uid"></b></span>
+        <span style="flex:1"></span><button class="ghost" id="cfd_out">登出</button>
+      </div>
+      <div class="msg" id="cfd_msg"></div>
+    </div>
+  </section>
+
+  <section class="grid" id="grid"></section>
+  <div class="sum" id="sum"></div>
+  <div class="note">「跳動」＝價格有變化的次數；「更新」＝收到新報價（價格、買賣價或成交量有變）的次數。卡片邊框變綠、右上角「在跳」表示 15 秒內有新報價。
+    儲存的帳密放在 Windows 認證管理員（不寫進檔案），而且<b>登入成功後才會儲存</b>。</div>
+</main>
+
+<footer>
+  報價來源：群益證券期貨 SKCOM API、群益期貨 TE API（美股 CFD 以買賣價中間價顯示）。本頁僅供 API 連線測試與教學示範，不構成任何投資建議；投資有風險，請自行評估。
+</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const MARKET_NOTE = {
+  "2330": "台股現股 09:00–13:30",
+  "QFF00": "日盤 08:45–13:45、夜盤 15:00–05:00",
+  "CME,NQ0000": "幾乎 24 小時（台灣 06:00–07:00 休息）",
+  "NVDA.US": "美股盤前／盤中／盤後"
+};
+let S = null, lastPx = {};
+
+async function post(url, body){
+  const r = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body||{})});
+  return r.json();
+}
+function fmt(v, d){ if(v===null||v===undefined) return "—"; return Number(v).toLocaleString("zh-TW",{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function decOf(code, v){ if(code==="NVDA.US") return 2; if(code.startsWith("CME")) return 2; return (v!==null && Math.abs(v-Math.round(v))>1e-9) ? (Math.abs(v*10-Math.round(v*10))>1e-9?2:1) : 0; }
+function ago(t){ if(!t) return "—"; const s = Math.max(0, Math.round(S.now - t)); if(s<60) return s+" 秒前"; if(s<3600) return Math.floor(s/60)+" 分前"; return Math.floor(s/3600)+" 小時前"; }
+function hms(t){ if(!t) return "—"; return new Date(t*1000).toLocaleTimeString("zh-TW",{hour12:false}); }
+
+function setupSide(k){
+  const go = async (useSaved) => {
+    const uid = $("#"+k+"_uid").value.trim().toUpperCase(), pwd = $("#"+k+"_pwd").value;
+    const body = useSaved ? {use_saved:true} : {uid, pwd, save: $("#"+k+"_save").checked};
+    if(!useSaved && (!/^[A-Z][0-9A-Z]\d{8}$/.test(uid) || !pwd)){ showMsg(k, "", "請輸入 10 碼身分證字號與密碼"); return; }
+    $("#"+k+"_btn").disabled = true;
+    const r = await post("/api/login/"+k, body);
+    $("#"+k+"_pwd").value = "";
+    if(!r.ok) showMsg(k, "", r.error || "登入失敗");
+    refresh();
+  };
+  $("#"+k+"_btn").onclick = () => go(false);
+  $("#"+k+"_pwd").addEventListener("keydown", e => { if(e.key==="Enter") go(false); });
+  $("#"+k+"_use").onclick = () => go(true);
+  $("#"+k+"_forget").onclick = async () => { if(confirm("確定清除已儲存的帳密？")){ await post("/api/forget/"+k); refresh(); } };
+  $("#"+k+"_out").onclick = async () => {
+    const tip = k==="tw" ? "登出群益證券期貨會重新啟動程式（美股 CFD 也會一起登出），確定？" : "登出美股 CFD 後 3 分鐘內不能再登入，確定？";
+    if(confirm(tip)) { await post("/api/logout/"+k); refresh(); }
+  };
+}
+function showMsg(k, status, err){
+  $("#"+k+"_msg").innerHTML = (status? '<div>'+status+'</div>' : '') + (err ? '<div class="err">⚠ '+err+'</div>' : '');
+}
+
+function drawSide(k){
+  const st = S[k], card = $("#c_"+k);
+  card.querySelector(".form").hidden = st.logged_in;
+  card.querySelector(".done").hidden = !st.logged_in;
+  card.querySelector(".uid").textContent = st.uid || "";
+  $("#"+k+"_btn").disabled = !!st.busy;
+  $("#"+k+"_use").disabled = !!st.busy;
+  const sv = S.saved[k];
+  $("#"+k+"_saved").hidden = !sv || st.logged_in;
+  $("#"+k+"_saved_id").textContent = sv;
+  showMsg(k, st.status, st.error);
+}
+
+function lamp(id, level){ $("#"+id).className = "dot " + (level||"off"); }
+
+function drawGrid(){
+  const g = $("#grid");
+  if(!g.children.length){
+    g.innerHTML = S.symbols.map(c => `<div class="q" id="q_${c.replace(/[^A-Za-z0-9]/g,'_')}"></div>`).join("");
+  }
+  let live = 0;
+  for(const code of S.symbols){
+    const q = S.quotes[code], el = $("#q_"+code.replace(/[^A-Za-z0-9]/g,'_'));
+    const d = decOf(code, q.last);
+    const age = q.t_update ? S.now - q.t_update : 1e9;
+    const isLive = age < 15;
+    if(isLive) live++;
+    const chg = (q.last!=null && q.ref) ? q.last - q.ref : null;
+    const pct = (chg!=null && q.ref) ? chg / q.ref * 100 : null;
+    const cls = chg==null ? "flat" : chg>0 ? "up" : chg<0 ? "down" : "flat";
+    const pill = isLive ? '<span class="pill ok">● 在跳</span>' : q.t_update ? '<span class="pill warn">等待新報價</span>' : '<span class="pill off">未連線</span>';
+    const nm = q.name + (q.contract ? `（${q.contract}）` : "");
+    el.className = "q" + (isLive ? " live" : "");
+    el.innerHTML = `
+      <div class="lab"><span>${q.label}</span>${pill}</div>
+      <div class="nm">${nm}</div>
+      <div class="code">${code}　${MARKET_NOTE[code]||""}</div>
+      <div class="px ${cls}" data-px>${fmt(q.last, d)}</div>
+      <div class="chg ${cls}">${chg==null ? "—" : (chg>0?"▲ ":chg<0?"▼ ":"")+fmt(Math.abs(chg), d)+"　"+(pct>0?"+":"")+fmt(pct,2)+"%"}</div>
+      <div class="ba">
+        <span>買價 <b>${fmt(q.bid,d)}</b></span><span>賣價 <b>${fmt(q.ask,d)}</b></span>
+        <span>最高 <b>${fmt(q.high,d)}</b></span><span>最低 <b>${fmt(q.low,d)}</b></span>
+        <span>參考 <b>${fmt(q.ref,d)}</b></span><span>${q.vol!=null ? "量 <b>"+fmt(q.vol,0)+"</b>" : ""}</span>
+      </div>
+      <div class="beat">
+        跳動 <b>${q.changes}</b> 次｜更新 <b>${q.updates}</b> 次<br>
+        最後跳動 <b>${hms(q.t_change)}</b>（${ago(q.t_change)}）
+      </div>`;
+    if(lastPx[code]!==undefined && q.last!=null && q.last!==lastPx[code]){
+      const px = el.querySelector("[data-px]");
+      px.classList.add(q.last>lastPx[code] ? "flashU" : "flashD");
+      setTimeout(()=>px.classList.remove("flashU","flashD"), 350);
+    }
+    lastPx[code] = q.last;
+  }
+  $("#sum").innerHTML = `目前 <b>${live} / ${S.symbols.length}</b> 檔在跳　` +
+    S.symbols.map(c => { const q=S.quotes[c]; const ok = q.t_update && S.now-q.t_update<15; return (ok?"✅ ":"⬜ ")+q.name.replace(/（.*/,""); }).join("　");
+}
+
+let cfdSkipped = false;
+function drawGuide(){
+  const q = S.quotes, now = S.now;
+  const liveTw = ["2330","QFF00","CME,NQ0000"].filter(c => q[c] && q[c].t_update && now - q[c].t_update < 15).length;
+  const anyTw = ["2330","QFF00","CME,NQ0000"].filter(c => q[c] && q[c].last != null).length;
+  const s1 = S.tw.logged_in, s2 = s1 && anyTw >= 2, s3 = S.cfd.logged_in || S.cfd.unavailable || cfdSkipped;
+  const step = !s1 ? 1 : !s2 ? 2 : !s3 ? 3 : 4;
+  [1,2,3,4].forEach(i => { $("#g"+i).className = "st" + (i < step ? " ok" : i === step ? " on" : ""); });
+  let tip = "", acts = "";
+  if(step === 1){
+    tip = S.tw.error ? "登入沒成功：看下面紅字的說明。" : "在左邊卡片輸入身分證字號和群益網路下單密碼，按「登入」。（勾「儲存」，等一下的交易駕駛艙就不用再打一次）";
+    if(S.saved.tw) acts = '<button class="next" onclick="document.getElementById(\'tw_use\').click()">用已儲存的帳密登入</button>';
+  }else if(step === 2){
+    tip = "登入成功，正在接報價（約 10～40 秒）。台股、股期、NQ 至少有兩檔出現價格就算過關；收盤後價格不會跳，但會顯示最後價格。";
+  }else if(step === 3){
+    tip = "上面三檔通過 ✅。有開美股 CFD 的話，在右邊卡片登入看輝達；<b>沒有開美股 CFD 就按「略過」</b>。";
+    acts = '<button class="ghost" onclick="cfdSkipped=true;refresh()">我沒有美股 CFD，略過</button>';
+  }else{
+    tip = "測試通過 🎉（國內 " + liveTw + " 檔在跳" + (S.cfd.logged_in ? "、美股 CFD 已連上" : "") + "）。按下一步會登出、關掉這個測試頁，自動開「交易駕駛艙」。";
+    acts = '<button class="next" id="goNext">下一步：開啟交易駕駛艙 →</button>';
+  }
+  $("#gtip").innerHTML = tip;
+  if($("#gacts").dataset.k !== acts){ $("#gacts").innerHTML = acts; $("#gacts").dataset.k = acts;
+    const b = $("#goNext");
+    if(b) b.onclick = async () => {
+      if(!confirm("會登出群益、關掉這個測試頁，再開交易駕駛艙（約 10 秒）。確定？")) return;
+      b.disabled = true; b.textContent = "登出中，交易駕駛艙馬上開…";
+      const r = await post("/api/next");
+      if(!r.ok){ alert(r.error || "開不起來"); b.disabled = false; }
+    };
+  }
+}
+async function refresh(){
+  try{
+    S = await (await fetch("/api/state")).json();
+  }catch(e){ $("#sum").innerHTML = '<span style="color:#fca5a5">⚠ 連不到程式（黑色視窗關掉了嗎？）</span>'; return; }
+  drawSide("tw"); drawSide("cfd");
+  lamp("l_quote", S.tw.logged_in ? S.tw.quote : "off");
+  lamp("l_os", S.tw.logged_in ? S.tw.os : "off");
+  lamp("l_cfd", S.cfd.logged_in ? "ok" : (S.cfd.busy ? "warn" : "off"));
+  drawGrid();
+  drawGuide();
+}
+setupSide("tw"); setupSide("cfd");
+setInterval(()=>{ $("#clock").textContent = new Date().toLocaleTimeString("zh-TW",{hour12:false}); }, 500);
+refresh(); setInterval(refresh, 700);
+</script>
+</body>
+</html>
