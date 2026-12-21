@@ -63,7 +63,14 @@ https://www.capital.com.tw/apiforum/docs/preparations/
 
 模擬模式用 `8797`、真連線用 `8796`，兩個黑色視窗可以同時開，不會開錯畫面。
 
-**美股 CFD（七巨頭、美股報價）是選配**：要另外安裝群益 TE API 的 Python 套件 `capitalfutures_te_api`（請找你的群益營業員拿安裝檔）。沒裝也能用，「美股 CFD」那顆燈會是灰的。CFD 同一個帳號只能一條連線，關掉駕駛艙時會自動登出。
+**美股 CFD（七巨頭、美股報價）是選配**，跟證券期貨是**另一套 API（群益 TE API）**：
+
+1. 要有群益期貨的美股 CFD 帳戶，並**請你的群益營業員幫你開通美股 CFD API**（沒開通登不進去）
+2. 安裝套件：解壓 [`群益官方檔案/CFAPI_1.0.1.zip`](群益官方檔案/)，在「API installer」資料夾挑跟你 Python 版本一樣的檔案安裝，例如 Python 3.12：
+   `python -m pip install "capitalfutures_te_api-1.0.1-cp312-cp312-win_amd64.whl"`
+3. 第一次用要申請 **CFD 憑證**（會收簡訊驗證碼）：在「API sample」資料夾執行 `python n02_client_cert_manage_example_new.py`，照畫面自己輸入身分證、密碼、驗證碼（**本人操作**）
+
+沒裝也能用，「美股 CFD」那顆燈會是灰的。CFD 同一個帳號只能一條連線，關掉駕駛艙時會自動登出。CFD 在獨立的子程式連線（跟證券期貨放同一個程式會出現 1013 錯誤）。
 
 詳細操作見 **[使用說明.md](使用說明.md)**。
 
@@ -72,9 +79,10 @@ https://www.capital.com.tw/apiforum/docs/preparations/
 | 檔案 | 內容 |
 |---|---|
 | `CapitalAPI_2.13.59.zip` | 群益 API 元件 v2.13.59（「元件\x64」的 `SKCOM_x64.exe` 安裝元件）與官方使用說明文件 |
+| `CFAPI_1.0.1.zip` | 群益期貨 **美股 CFD API（TE API）1.0.1**：`API installer`（Python 3.10～3.14 的 `capitalfutures_te_api` 安裝檔）、`API sample`（官方範例，含 CFD 憑證申請 `n02_…`）、`API skill`（Claude Code 技能包）。**要先請群益營業員開通美股 CFD API 才能登入** |
 | `ClaudeCodeSkill_v2.13.59.zip` | 群益 API 的 Claude Code 技能包（capital-skcom-api）：解壓後在 `capital-skcom-api` 資料夾執行 `.\install.ps1`，重開 Claude Code 就能用，讓 AI 照群益 API 的正確寫法幫你做自己的工具 |
 
-兩個檔案都是群益期貨官方提供的檔案，版權屬群益期貨所有；使用須遵守群益的 API 使用規範與同意書。
+這些都是群益期貨官方提供的檔案，版權屬群益期貨所有；使用須遵守群益的 API 使用規範與同意書。
 
 ## 帳密與安全
 

@@ -347,7 +347,7 @@ def cfd_ready() -> str:
     try:
         import capitalfutures_te_api  # noqa: F401
     except Exception:   # noqa: BLE001
-        return "沒有安裝群益 TE API 套件（capitalfutures_te_api），美股 CFD 先略過；要用請找你的群益營業員拿安裝檔"
+        return "沒有安裝群益 TE API 套件（capitalfutures_te_api），美股 CFD 先略過；要用請先請群益營業員開通美股 CFD API，再安裝「群益官方檔案\\CFAPI_1.0.1.zip」裡的套件（見 README）"
     for name in ("SKWebCALib.dll", "SecuCompx64.dll"):
         if not (CFD_DIR / name).exists():
             try:                                  # 群益 API 元件資料夾（元件\x64）裡就有這兩個檔

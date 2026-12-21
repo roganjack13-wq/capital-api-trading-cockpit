@@ -37,6 +37,7 @@ Set-Location "$env:USERPROFILE\Downloads\capital-api-trading-cockpit-main"
 | D. 連線測試小程式 v6.0 | 下載 `https://www.capital.com.tw/Service2/download/api_zip/CapitalAPI_v6.0_SKCOMVerifyDJ.zip`、解壓、打開資料夾 | 找到 `x64\SKCOMVerifyDJ.exe` |
 | E. 群益 API 元件 | 解壓 `群益官方檔案\CapitalAPI_2.13.59.zip`，打開「元件\x64」、執行 **`SKCOM_x64.exe`** | **客戶自己按「是」** → 安裝成功 |
 | F. 技能包（選做） | 解壓 `群益官方檔案\ClaudeCodeSkill_v2.13.59.zip`，執行 `capital-skcom-api\install.ps1` | 重開後 `/` 看得到 capital-skcom-api |
+| H. 美股 CFD 套件（選做） | 解壓 `群益官方檔案\CFAPI_1.0.1.zip`，依 Python 版本 `python -m pip install "…\API installer\capitalfutures_te_api-1.0.1-cp3XX-cp3XX-win_amd64.whl"` | `python -c "import capitalfutures_te_api"` 沒錯誤 |
 | G. 啟動 | 先 `1_模擬模式_先看看.bat` 給客戶看（`http://127.0.0.1:8797/`）；再 `2_啟動交易駕駛艙.bat`（`http://127.0.0.1:8796/`） | 瀏覽器打開；黑色視窗要一直開著；真連線畫面左上角**沒有**「模擬資料」黃色標籤 |
 
 ## 只能客戶本人做的（你只講步驟、不代做）
@@ -46,6 +47,8 @@ Set-Location "$env:USERPROFILE\Downloads\capital-api-trading-cockpit-main"
 | 申請憑證 | 官方事前準備 https://www.capital.com.tw/apiforum/docs/preparations/ ：到憑證專區 https://www.capital.com.tw/web/#/certificate/ap 按「立即申請」→ 下載憑證工具 → 登入申請 |
 | 連線測試小程式登入 | 打開 `SKCOMVerifyDJ.exe`，自己輸入身分證字號和密碼登入一次 |
 | 簽 API 同意書 | https://tradeweb.capital.com.tw/Login.aspx?Source=L&Action=TSWEB/agreeList.aspx ，證券、期貨各自要簽 |
+| 開通美股 CFD API | 請他找**群益營業員**開通（要有美股 CFD 帳戶）；沒開通 CFD 一定登不進去 |
+| 申請 CFD 憑證 | 幫他在 `CFAPI_1.0.1\API sample` 開一個**看得到的** PowerShell 視窗跑 `python n02_client_cert_manage_example_new.py`，由他自己輸入身分證、密碼、簡訊驗證碼（你不要代打、不要讀輸出裡的個資） |
 | 按「是」 | 安裝元件、安裝 Python 時 Windows 跳出的確認視窗 |
 | 登入駕駛艙 | 網頁登入頁自己輸入身分證字號和密碼；美股 CFD 另外登入 |
 | 關唯讀、送出委託 | 「下單紀錄」分頁關唯讀、每一筆在確認視窗按「確認送出」 |
@@ -54,4 +57,5 @@ Set-Location "$env:USERPROFILE\Downloads\capital-api-trading-cockpit-main"
 
 - 上方四顆燈、滑鼠移上去看原因；「系統 LOG」分頁有完整紀錄。對照 [AI帶做說明.md](AI帶做說明.md) 最後的「常見狀況」表處理。
 - 客戶想改畫面或加功能，可以改 `cockpit\static\` 和 `cockpit\*.py`；改完請他關掉黑色視窗、重新雙擊 bat，再按 F5。下單相關的確認視窗、唯讀、上限、紀錄不要拿掉。
+- 客戶要你另外寫「同時連群益證券期貨（SKCOM）和美股 CFD（TE API）」的工具：**TE API 一定要放在另一個程式（子程式）**。同一個程式裡 SKCOM 登入後，TE API 查憑證會在連上後幾毫秒就回 1013（記錄檔 `Failed to query certificate state`），跟密碼無關。做法參考 `cockpit\cfd_worker.py`＋`cockpit\real_cfd.py` 的 `CfdLink`。
 - 不要改、不要刪 `cockpit\data\`（設定、K 線快取、紀錄檔）。
