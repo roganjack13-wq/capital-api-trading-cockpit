@@ -82,6 +82,7 @@ log = logging.getLogger("dash")
 LOCK = threading.Lock()
 STATE: Dict[str, Any] = {
     "mode": "demo" if DEMO else "real",
+    "demo_auto": DEMO,            # 模擬模式：自動輪流示範警示（不用按）
     "status": {"text": "啟動中…", "ok": None, "error": ""},
     "need_login": False, "logged_in": False, "uid": "",
     "lights": {"stock": {"level": "off", "text": "證券：未登入"}, "fut": {"level": "off", "text": "期貨：未登入"},

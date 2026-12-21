@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
+import time
 from typing import Any, Dict, List, Optional
 
 import notify
@@ -13,6 +14,8 @@ TYPE_LABEL = {"price_up": "到價（漲到）", "price_down": "到價（跌到�
               "volume": "爆量", "new_high": "創新高", "ma_up": "站上均線", "ma_down": "跌破均線"}
 SOUNDS = {"attention": "注意", "cash": "收銀機", "dingdong": "叮咚", "speak": "唸出文字", "none": "不出聲"}
 ALERT_LOG: List[Dict[str, Any]] = []
+QUIET = [False]                     # 模擬模式自動示範中
+RECENT: Dict[tuple, float] = {}
 NEXT_ID = [1]
 ARMED: Dict[str, bool] = {}
 
@@ -75,6 +78,12 @@ def check(a: dict, q: dict) -> Optional[str]:
 def fire(label: str, title: str, detail: str, sound: str = "attention", big: bool = True,
          tg: bool = False, dc: bool = False, test: bool = False, code: str = "") -> None:
     now = dt.datetime.now()
+    if QUIET[0] and not test:
+        tg = dc = False                       # 模擬模式自動示範：不傳 Telegram／Discord
+        key = (code or title.strip().split(" ")[0], label.replace("（模擬示範）", ""))
+        if time.time() - RECENT.get(key, 0) < 8:
+            return
+        RECENT[key] = time.time()
     ev = {"id": NEXT_ID[0], "ts": now.strftime("%H:%M:%S"), "label": label, "title": title.strip(),
           "detail": detail, "sound": sound, "big": big, "tg": tg, "dc": dc, "test": test, "sent": {},
           "code": code or title.strip().split(" ")[0]}

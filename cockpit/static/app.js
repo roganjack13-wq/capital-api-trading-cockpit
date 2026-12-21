@@ -162,6 +162,10 @@
   }
 
   document.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'demoAuto') {
+      ac(); post('/api/demo_auto', { on: !(S.st && S.st.demo_auto) });
+      return;
+    }
     if (e.target && e.target.id === 'demoNext') {
       alert('下一步（連真的群益）：\n\n1. 關掉這個模擬模式的黑色視窗\n2. 雙擊專案資料夾裡的「0_測試群益報價.bat」\n3. 登入、看四檔報價有沒有在跳\n4. 通過後按測試頁上的「下一步：開啟交易駕駛艙」\n\n還沒裝群益 API 元件的話，先照 GitHub 的「AI帶做說明」第 6 步。');
     }
@@ -172,6 +176,7 @@
     var demo = st.mode === 'demo';
     $('#modeBadge').classList.toggle('hidden', !demo);
     $('#demoTools').classList.toggle('hidden', !demo);
+    if (demo) { $('#demoAuto').textContent = st.demo_auto ? '⏸ 自動示範警示：開' : '▶ 自動示範警示：關'; $('#demoAuto').classList.toggle('primary', !!st.demo_auto); }
     $('#loginMode').textContent = demo ? '模擬模式：不會連群益，輸入任何字都能登入，帳密不會存。' : '用你的群益帳號登入（跟策略王同一組）。';
     $('#loginGuide').textContent = demo
       ? '看完模擬模式的下一步：關掉黑色視窗 → 雙擊「0_測試群益報價.bat」，用真帳號確認報價會跳。'

@@ -88,7 +88,7 @@ def fut_months(root: str) -> List[dict]:
 def api_state(since: int) -> dict:
     with LOCK:
         st = {k: STATE[k] for k in ("mode", "status", "need_login", "logged_in", "uid", "lights", "cfd", "inv_stock",
-                                     "inv_fut", "inv_at", "inv_msg", "accounts", "reconnects")}
+                                     "inv_fut", "inv_at", "inv_msg", "accounts", "reconnects", "demo_auto")}
         st = json.loads(json.dumps(st, ensure_ascii=False))
         q = STATE["quotes"]
         st["quotes"] = [q[c] for c in CFG["watch"] if c in q]
@@ -409,6 +409,12 @@ class H(BaseHTTPRequestHandler):
                 CFG["style"] = "long" if b.get("style") == "long" else "short"
                 save_settings()
                 return self._json({"ok": True})
+            if u.path == "/api/demo_auto":
+                if not DEMO:
+                    raise ValueError("只有模擬模式能用")
+                with LOCK:
+                    STATE["demo_auto"] = bool(b.get("on"))
+                return self._json({"ok": True, "on": STATE["demo_auto"]})
             if u.path == "/api/demo_push":
                 if not DEMO:
                     raise ValueError("只有模擬模式能用")

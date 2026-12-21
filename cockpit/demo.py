@@ -9,7 +9,8 @@ import re
 import time
 from typing import Dict, List, Optional
 
-from alerts import eval_alerts
+import alerts
+from alerts import eval_alerts, fire
 from core import (BARS, BASE, CFD_LOGIN, CFG, CMD, CFD_CMD, INDEX, INTL, INTRA, LOCK, LOGIN, LOGOUT, MAG7,
                   RESTART_CODE, SHUTDOWN, STATE, TICKS, add_tick, is_tw_future, kind_of, mask_id, put_quote, quote_row,
                   session_start, set_light, set_status, tw_ts, update_bar)
@@ -400,6 +401,66 @@ def demo_cfd(d: Demo) -> None:
                 cmd[3]["ev"].set()
 
 
+# 模擬模式自動示範：輪流觸發四種警示，不用按按鈕（每輪約 40 秒）
+AUTO_EVERY = 40
+AUTO_STEPS = [("2330", "volume"), ("2454", "up"), ("2317", "high"), ("2382", "down")]
+
+
+class AutoDemo:
+    def __init__(self, d: "Demo") -> None:
+        self.d, self.i, self.next_at, self.pending, self.restore = d, 0, time.time() + 12, None, None
+
+    def tick(self) -> None:
+        now = time.time()
+        with LOCK:
+            on = STATE.get("demo_auto")
+        alerts.QUIET[0] = bool(on)
+        if self.restore and now >= self.restore[0]:          # 示範完把價格拉回原本的位置
+            _, code, fair, anchor = self.restore
+            st = self.d.px.get(code)
+            if st:
+                st["fair"], st["anchor"] = fair, anchor
+            self.restore = None
+        if not on:
+            self.pending = None
+            return
+        if self.pending and now >= self.pending[0]:
+            self.announce(self.pending[1], self.pending[2])
+            self.pending = None
+        if now < self.next_at or self.restore:
+            return
+        code, kind = AUTO_STEPS[self.i % len(AUTO_STEPS)]
+        self.i += 1
+        st = self.d.ensure(code)
+        if kind != "volume":
+            self.restore = (now + 22, code, st["fair"], st["anchor"])
+        self.d.push(code, kind)
+        self.pending = (now + 4, code, kind)                 # 等價格走過去再跳通知
+        self.next_at = now + AUTO_EVERY
+
+    def announce(self, code: str, kind: str) -> None:
+        st = self.d.px.get(code) or {}
+        last, ref, name = st.get("last") or 0, st.get("ref") or 0, st.get("name", "")
+        pct = (last / ref - 1) * 100 if ref else 0
+        if kind == "volume":
+            label, snd = "爆量", "cash"
+            text = "成交量 %s 張，超過 5 日均量 2 倍" % format(int(st.get("vol") or 0), ",")
+        elif kind == "up":
+            label, snd = "漲幅", "attention"
+            text = "成交 %s，漲 %.2f%%" % (fmt_px(last), pct)
+        elif kind == "high":
+            label, snd = "創新高", "dingdong"
+            text = "成交 %s，創 20 日新高" % fmt_px(last)
+        else:
+            label, snd = "停損提醒", "attention"
+            text = "成交 %s，跌 %.2f%%，碰到停損價（只是提醒，不會自動下單）" % (fmt_px(last), abs(pct))
+        fire(label + "（模擬示範）", "%s %s" % (code, name), text, snd, True, False, False, False, code)
+
+
+def fmt_px(v: float) -> str:
+    return ("%.2f" % v).rstrip("0").rstrip(".") if v else "—"
+
+
 def run(d: Demo) -> int:
     import threading
     DEMO_OBJ[0] = d
@@ -436,10 +497,12 @@ def run(d: Demo) -> int:
                     sp[f] = round(sp[f] * k, 1)
             log.info("模擬：%s 停損停利跟著新價位調整", code)
     last_inv = time.time()
+    auto = AutoDemo(d)
     while not LOGOUT.is_set() and not SHUTDOWN.is_set():
         codes = list(dict.fromkeys(CFG["watch"] + base + [c for c, _ in MAG7] + [r["code"] for r in STATE["inv_stock"]]
                                    + [r["qcode"] for r in STATE["inv_fut"]]))
         d.step(codes)
+        auto.tick()
         eval_alerts()
         if time.time() - last_inv > 5:
             d.inventory()
