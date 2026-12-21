@@ -30,7 +30,7 @@
 <a id="step2"></a>
 ### 第 2 步：申請憑證
 - 到群益憑證專區按「**立即申請**」，會下載憑證工具 → 打開後登入，照畫面申請憑證（會收簡訊驗證碼，客戶自己輸入）。
-- **登入群益 API 一定要有效憑證，只看盤也一樣。**換電腦要重新申請。
+- <b>登入群益 API 一定要有效憑證，只看盤也一樣。</b>換電腦要重新申請。
 
 [🔗 打開群益憑證專區](https://www.capital.com.tw/web/#/certificate/ap)　[📖 群益官方事前準備](https://www.capital.com.tw/apiforum/docs/preparations/)
 
@@ -38,7 +38,7 @@
 
 <a id="step3"></a>
 ### 第 3 步：連線測試小程式
-- 下載 **v6.0** → 解壓縮 → 打開 `x64` 資料夾裡的 `SKCOMVerifyDJ.exe` → 自己登入一次，照畫面依序測試，**查詢結果顯示「成功」**就過關。
+- 下載 **v6.0** → 解壓縮 → 打開 `x64` 資料夾裡的 `SKCOMVerifyDJ.exe` → 自己登入一次，照畫面依序測試，<b>查詢結果顯示「成功」</b>就過關。
 
 [⬇️ 下載測試小程式 v6.0](https://www.capital.com.tw/Service2/download/api_zip/CapitalAPI_v6.0_SKCOMVerifyDJ.zip)
 
