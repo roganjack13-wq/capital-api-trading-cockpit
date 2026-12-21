@@ -46,7 +46,7 @@
 
 https://www.capital.com.tw/apiforum/docs/preparations/
 
-系統需求（群益官方）：作業系統 **Windows 11（含）以上繁體中文版**、**Python 3.8 以上**。
+系統需求：作業系統 **Windows 11（含）以上繁體中文版**（群益官方）、**Python 3.10 以上**。
 
 1. 申請**憑證**：到群益憑證專區 https://www.capital.com.tw/web/#/certificate/ap 按「立即申請」，會下載憑證工具，打開後登入就可以申請憑證（登入群益 API 一定要有效憑證，只看盤也一樣）
 2. 用**連線測試小程式**登入測試（v6.0：https://www.capital.com.tw/Service2/download/api_zip/CapitalAPI_v6.0_SKCOMVerifyDJ.zip ），查詢結果顯示「成功」就好
@@ -65,7 +65,7 @@ https://www.capital.com.tw/apiforum/docs/preparations/
 
 > 有 Claude Code 的話，上面那句「幫我安裝」就會幫你做完下面 1～3 步（Python 會先問你同意）。以下是自己動手的做法：
 
-1. 安裝 **64 位元 Python 3.8 以上**（直接裝官網最新版）：https://www.python.org/downloads/windows/ （安裝時勾選「Add python.exe to PATH」）
+1. 安裝 **64 位元 Python 3.10 以上**（直接裝官網最新版）：https://www.python.org/downloads/windows/ （安裝時勾選「Add python.exe to PATH」）
 2. 下載這個專案：右上角綠色「Code」→「Download ZIP」，解壓縮到任一資料夾（不要在 ZIP 裡直接執行）
 3. 先雙擊 **「1_模擬模式_先看看.bat」** 看示範頁面（第一次會自動安裝需要的套件：comtypes、keyring、pywin32、openpyxl、tzdata）
 4. 再雙擊 **「0_測試群益報價.bat」**，輸入身分證字號和群益網路下單密碼、勾「儲存」，看報價有沒有在跳

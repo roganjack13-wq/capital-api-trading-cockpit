@@ -44,7 +44,7 @@ Set-Location "$env:USERPROFILE\Downloads\capital-api-trading-cockpit-main"
 | 步驟 | 怎麼做 | 做完怎麼確認 |
 |---|---|---|
 | A. 檢查電腦 | Windows、64 位元（群益官方：Windows 11 以上繁體中文版） | Mac 不能用，直接告訴客戶 |
-| B. Python | `python -c "import struct,sys;print(sys.version, struct.calcsize('P')*8)"`；沒有就問客戶同意後 `winget install -e --id Python.Python.3.12 --scope user`，裝完開新的 PowerShell 再檢查（PATH 要重新讀） | 3.8 以上、64（美股 CFD 套件要 3.10 以上，裝最新版最省事） |
+| B. Python | `python -c "import struct,sys;print(sys.version, struct.calcsize('P')*8)"`；沒有就問客戶同意後 `winget install -e --id Python.Python.3.12 --scope user`，裝完開新的 PowerShell 再檢查（PATH 要重新讀） | 3.10 以上、64 |
 | C. 套件 | `python -m pip install -r requirements.txt`（含 `tzdata`：Windows 沒有內建時區資料，少了會出現 `No time zone found with key America/New_York`） | 沒有錯誤 |
 | D. 連線測試小程式 v6.0 | 下載 `https://www.capital.com.tw/Service2/download/api_zip/CapitalAPI_v6.0_SKCOMVerifyDJ.zip`、解壓、打開資料夾 | 找到 `x64\SKCOMVerifyDJ.exe` |
 | E. 群益 API 元件 | 解壓 `群益官方檔案\CapitalAPI_2.13.59.zip` 到 `C:\CapitalAPI`（之後不要搬），① `Start-Process` 執行「元件\x64\**SKCOM_x64.exe**」② `Start-Process install.bat -Verb RunAs`（同一個資料夾，用系統管理員身分註冊 SKCOM.dll） | 先跟客戶說：會跳兩次「使用者帳戶控制」→ **客戶自己按「是」**；「是否要安裝元件」按「是」；「DllRegisterServer 成功」按「確定」 |

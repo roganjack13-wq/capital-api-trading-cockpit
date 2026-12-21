@@ -79,7 +79,7 @@
 
 <a id="step7"></a>
 ### 第 7 步：安裝 Python
-- 下載 **Windows installer (64-bit)**，**Python 3.8 以上**（直接下載官網最新版就好）。
+- 下載 **Windows installer (64-bit)**，**Python 3.10 以上**（直接下載官網最新版就好）。
 - 安裝第一個畫面**一定要勾「Add python.exe to PATH」**，再按「Install Now」。
 - 確認：按「開始」輸入 `cmd`，輸入 `python --version`，看到 `Python 3.x.x` 就對了（跳出 Microsoft Store 代表沒勾到 PATH，重裝並勾選）。
 
