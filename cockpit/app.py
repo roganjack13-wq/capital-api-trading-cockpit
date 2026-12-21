@@ -8,7 +8,7 @@
      成交明細、大盤／櫃買分時、新聞跑馬燈、庫存（點了看圖、設停損停利＋溫度計）、到價通知（一次／不限次）、
      大字、聲音、Telegram、Discord、系統 LOG 分頁、短打／長打切換、圖表右側下單（確認視窗、唯讀模式、單筆上限、記錄）。
 
-檔案分工：core 共用狀態／記錄、real_tw 群益證券期貨（主執行緒）、real_cfd 美股 CFD（背景執行緒）、demo 模擬、
+檔案分工：core 共用狀態／記錄、real_tw 群益證券期貨（主執行緒）、real_cfd 美股 CFD（背景執行緒；真正的 TE 連線在子程式 cfd_worker.py）、demo 模擬、
          alerts 通知、orders 下單、news 新聞、notify Telegram/Discord。
 """
 from __future__ import annotations

@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import logging
 import os
 import socket
@@ -137,58 +138,81 @@ def wait_web_login(msg: str) -> Optional[tuple]:
 
 
 class CfdLink:
-    """一條 TE 連線：連線 → 憑證 → 登入 → 帳戶 → 訂閱。"""
+    """一條 TE 連線的代理：真正的連線在子程式 cfd_worker.py 裡。
+
+    群益證券期貨（SKCOM）在同一個程式登入後，TE API 的憑證查詢會一直回 1013（跟密碼無關），
+    所以 CFD 一律放到子程式跑；這個類別對外的用法跟以前一樣（open／drain／subscribe／snapshot／history／alive／close）。
+    """
 
     def __init__(self, creds: tuple) -> None:
-        sys.path.insert(0, str(CFD_DIR))
-        import cfte_messages as msg   # noqa: F401
-        from cfte_client import CfteSession
-        self.msg = msg
+        import subprocess
+        import types
         self.creds = creds
-        os.chdir(CFD_DIR)             # SDK 用目前資料夾找 DLL 與 logs；設定檔要用相對路徑（中文絕對路徑會失敗）
-        from cfte_cli import tcp_precheck
-        try:
-            tcp_precheck("./client.config.toml")
-        except SystemExit as e:
-            raise RuntimeError("連不到群益 CFD 主機（網路斷了或主機維護）") from e
-        self.s = CfteSession("./client.config.toml")
-        self.qa = 0
         self.ids: Dict[str, int] = {}
         self.names: Dict[int, str] = {}
         self.subs: set = set()
-        self.q: "list" = []
+        self.s = types.SimpleNamespace(disconnect_reason="")
+        self.q: List[dict] = []
         self.qlk = threading.Lock()
+        self._wait: Dict[int, dict] = {}
+        self._seq = 0
+        self._wlk = threading.Lock()
+        self._down = False
+        env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
+        self.p = subprocess.Popen([sys.executable, "-X", "utf8", str(HERE / "cfd_worker.py")],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                  text=True, encoding="utf-8", cwd=str(HERE), env=env,
+                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        threading.Thread(target=self._reader, daemon=True, name="cfd-worker").start()
+
+    def _reader(self) -> None:
+        for line in self.p.stdout:
+            try:
+                m = json.loads(line)
+            except ValueError:
+                continue
+            ev = m.get("ev")
+            if ev == "level1":
+                with self.qlk:
+                    self.q.append(m.get("d") or {})
+            elif ev == "disconnected":
+                self.s.disconnect_reason = m.get("reason", "")
+                self._down = True
+            elif "id" in m:
+                w = self._wait.get(m["id"])
+                if w:
+                    w["res"] = m
+                    w["ev"].set()
+        self._down = True
+        for w in list(self._wait.values()):     # 子程式結束了：等回覆的都放掉
+            w["ev"].set()
+
+    def _call(self, cmd: str, timeout: float = 30, **kw: Any) -> Any:
+        with self._wlk:
+            self._seq += 1
+            rid = self._seq
+        w = {"ev": threading.Event(), "res": None}
+        self._wait[rid] = w
+        try:
+            self.p.stdin.write(json.dumps(dict(kw, id=rid, cmd=cmd), ensure_ascii=False) + "\n")
+            self.p.stdin.flush()
+        except (OSError, ValueError) as e:
+            self._wait.pop(rid, None)
+            raise RuntimeError("CFD 子程式已經結束") from e
+        w["ev"].wait(timeout)
+        self._wait.pop(rid, None)
+        m = w["res"]
+        if m is None:
+            raise RuntimeError("CFD 子程式沒有回應（%s）" % cmd)
+        if not m.get("ok"):
+            raise RuntimeError(m.get("err") or "CFD 子程式錯誤")
+        return m.get("result")
 
     def open(self) -> None:
-        s, (uid, pwd) = self.s, self.creds
-        s.__enter__()
-        s.connect(timeout=30)
-        try:
-            s.ensure_cert(uid, pwd, renew_before_days=7, otp_provider=None)
-        except Exception as e:   # noqa: BLE001
-            why = str(e).strip()[:80] or type(e).__name__
-            if "otp" in why.lower() or "cert" in why.lower() or "憑證" in why:
-                raise RuntimeError("CFD 憑證要重新申請／展期（需要簡訊 OTP），請先用 cfd_bot 的工具完成：%s" % why) from e
-            # 剛登出 3 分鐘內再登入，群益也會在這一步拒絕：不要誤報成憑證過期
-            raise RuntimeError("CFD 主機暫時拒絕登入（剛登出的話請等 3 分鐘再按「登入美股 CFD」）：%s" % why) from e
-        s.login(uid, pwd)
-        accounts = (s.request(self.msg.get_accounts()).get("d") or {}).get("accounts") or []
-        live = [a for a in accounts if a.get("type") == "live" and a.get("status") == "ACTIVE"]
-        act = live or [a for a in accounts if a.get("status") == "ACTIVE"]
-        if not act:
-            raise RuntimeError("沒有可用的 CFD 交易帳戶（ACTIVE）")
-        self.qa = int(act[0]["id"])
-        env = s.request(self.msg.get_instruments(self.qa))
-        for i in (env.get("d") or {}).get("instruments") or []:
-            self.ids[i["name"]] = int(i["tradableInstrumentId"])
+        uid, pwd = self.creds
+        self.ids = {k: int(v) for k, v in (self._call("open", timeout=90, uid=uid, pwd=pwd) or {}).items()}
         self.names = {v: k for k, v in self.ids.items()}
-        s.add_stream_handler(self._on_stream)
-        log.info("美股 CFD 已登入，商品 %d 檔", len(self.ids))
-
-    def _on_stream(self, obj: Dict[str, Any]) -> None:
-        if obj.get("st") == "level1":                # SDK 的執行緒：只排進佇列，不做事
-            with self.qlk:
-                self.q.append(obj.get("d") or {})
+        log.info("美股 CFD 已登入（子程式），商品 %d 檔", len(self.ids))
 
     def drain(self) -> List[dict]:
         with self.qlk:
@@ -197,29 +221,22 @@ class CfdLink:
 
     def subscribe(self, codes: List[str]) -> None:
         want = [c for c in codes if c in self.ids][:20]          # 一條連線最多 20 檔
-        for c in list(self.subs):
-            if c not in want:
-                try:
-                    self.s.subscribe_and_wait(self.msg.unsubscribe_quotes(self.ids[c], self.qa, "level1"), timeout=8)
-                except Exception:   # noqa: BLE001
-                    pass
-                self.subs.discard(c)
-        for c in want:
-            if c not in self.subs:
-                try:
-                    self.s.subscribe_and_wait(self.msg.subscribe_quotes(self.ids[c], self.qa, "level1"), timeout=8)
-                    self.subs.add(c)
-                except Exception as e:   # noqa: BLE001
-                    log.warning("CFD 訂閱 %s 失敗：%s", c, e)
+        try:
+            failed = self._call("subscribe", timeout=8 * (len(want) + len(self.subs)) + 10, codes=want) or []
+        except RuntimeError as e:
+            log.warning("CFD 訂閱失敗：%s", e)
+            return
+        self.subs = set(want) - set(failed)
+        if failed:
+            log.warning("CFD 訂閱失敗：%s", "、".join(failed))
         missing = [c for c in codes if c not in self.ids]
         if missing:
             log.warning("CFD 商品檔找不到：%s", "、".join(missing))
 
     def snapshot(self, code: str) -> Optional[dict]:
         try:
-            raw = self.s.request_raw(self.msg.get_quotes(self.qa, self.ids[code]), timeout=8)
-            return (raw.get("data") or {}).get("d") or None
-        except Exception:   # noqa: BLE001
+            return self._call("snapshot", timeout=12, code=code)
+        except RuntimeError:
             return None
 
     def history(self, code: str, res: str, days: float) -> List[dict]:
@@ -229,9 +246,7 @@ class CfdLink:
             raise RuntimeError("CFD 歷史 K 線每分鐘最多 60 次，請稍等")
         HIST_CALLS.append(now)
         ms = int(now * 1000)
-        raw = self.s.request_raw(self.msg.get_history_bar(self.qa, self.ids[code], res, ms - int(days * 86400_000), ms),
-                                 timeout=60)
-        rows = ((raw.get("data") or {}).get("d") or {}).get("barDetails") or []
+        rows = self._call("history", timeout=90, code=code, res=res, t0=ms - int(days * 86400_000), t1=ms) or []
         seen, out = set(), []
         for b in sorted(rows, key=lambda b: b["t"]):
             t = int(b["t"]) // 1000
@@ -244,22 +259,21 @@ class CfdLink:
 
     @property
     def alive(self) -> bool:
-        try:
-            return bool(self.s.is_connected)
-        except Exception:   # noqa: BLE001
-            return False
+        return not self._down and self.p.poll() is None
 
     def close(self, logout: bool = True) -> None:
-        try:
-            if logout and self.s.logged_in and self.s.is_connected:
-                self.s.logout()
-                log.info("美股 CFD 已登出")
-        except Exception as e:   # noqa: BLE001
-            log.warning("CFD 登出失敗：%s", e)
-        try:
-            self.s.close()
-        except Exception:   # noqa: BLE001
-            pass
+        if self.p.poll() is None:
+            try:
+                self._call("close", timeout=20, logout=logout)
+                if logout:
+                    log.info("美股 CFD 已登出")
+            except RuntimeError as e:
+                log.warning("CFD 登出失敗：%s", e)
+            try:
+                self.p.stdin.close()
+                self.p.wait(timeout=10)
+            except Exception:   # noqa: BLE001
+                self.p.kill()
 
 
 def cfd_codes() -> List[str]:
@@ -388,7 +402,6 @@ def run_cfd() -> None:
             if bad_pwd or fails >= 3:
                 creds = None
                 _cfd_state(error=text)
-                forget_creds() if "密碼" in text else None
                 creds = wait_web_login("登入失敗：" + text)
                 fails = 0
             else:
