@@ -90,7 +90,7 @@ https://www.capital.com.tw/apiforum/docs/preparations/
 |---|---|
 | `CapitalAPI_2.13.59.zip` | 群益 API 元件 v2.13.59（「元件\x64」的 `SKCOM_x64.exe` 安裝元件）與官方使用說明文件 |
 | `CFAPI_1.0.1.zip` | 群益期貨 **美股 CFD API（TE API）1.0.1**：`API installer`（Python 3.10～3.14 的 `capitalfutures_te_api` 安裝檔）、`API sample`（官方範例，含 CFD 憑證申請 `n02_…`）、`API skill`（Claude Code 技能包）。**要先請群益營業員開通美股 CFD API 才能登入** |
-| `ClaudeCodeSkill_v2.13.59.zip` | 群益 API 的 Claude Code 技能包（capital-skcom-api）：解壓後在 `capital-skcom-api` 資料夾執行 `.\install.ps1`，重開 Claude Code 就能用，讓 AI 照群益 API 的正確寫法幫你做自己的工具 |
+| `ClaudeCodeSkill_v2.13.59.zip` | 群益 API 的 Claude Code 技能包（capital-skcom-api）：解壓後在 `capital-skcom-api` 資料夾的網址列輸入 `powershell -ExecutionPolicy Bypass -File install.ps1` 按 Enter，重開 Claude Code 就能用，讓 AI 照群益 API 的正確寫法幫你做自己的工具（2026-12-21 依學員實測更新：事前準備、元件安裝、帳密改從 Windows 認證管理員讀、SKCOM 與美股 CFD 要分開程式） |
 
 這些都是群益期貨官方提供的檔案，版權屬群益期貨所有；使用須遵守群益的 API 使用規範與同意書。
 
